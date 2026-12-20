@@ -1,0 +1,23 @@
+# Rust build cache & binary rilis lokal (hindari bloat GB)
+/target/
+/dist/
+**/*.rs.bk
+*.pdb
+
+# Database SQLite & unggahan lokal (jangan di-push)
+/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Rahasia environment lokal (.env.example tetap di-commit)
+.env
+.env.local
+.env.*.local
+
+# Log & file sistem/editor
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

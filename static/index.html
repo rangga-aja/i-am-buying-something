@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ambust: Marketplace dan e-commerce multi-peran untuk Pembeli, Mitra UMKM, dan Admin Platform.">
+  <meta name="theme-color" content="#0F265C">
+  <title>Ambust: Marketplace &amp; E-Commerce Multi-Peran</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <!-- Toast Container (H1) -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Global Loading Bar (H1) -->
+  <div id="global-loader" class="global-loader hidden" role="status" aria-label="Memuat data">
+    <div class="global-loader-bar"></div>
+  </div>
+
+  <!-- =========================================================
+       VIEW: AUTHENTICATION (Login / Register / Change Password)
+       ========================================================= -->
+  <section id="auth-view" class="auth-surface hidden" aria-label="Halaman Autentikasi Ambust">
+    <div class="auth-wrapper">
+      <div class="auth-brand-header">
+        <span class="brand-logo-svg" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44">
+            <rect width="48" height="48" rx="12" fill="#FFFFFF"/>
+            <path d="M24 8 L38 40 H30 L27 32 H21 L18 40 H10 L24 8 Z" fill="#0F265C"/>
+            <polygon points="24,18 27,26 21,26" fill="#FFFFFF"/>
+            <path d="M16 28 L33 17 L29 25 L35 24 L20 35 Z" fill="#F97316"/>
+            <circle cx="36" cy="13" r="4" fill="#10B981"/>
+          </svg>
+        </span>
+        <span class="auth-brand-wordmark" translate="no">Ambust</span>
+      </div>
+
+      <!-- Login Card -->
+      <div id="auth-login-card" class="auth-card">
+        <h1>Masuk ke Ambust</h1>
+        <p class="auth-subtitle">Akses akun Pembeli, Mitra Penjual UMKM, atau Admin Platform.</p>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" name="email" autocomplete="email" spellcheck="false" placeholder="email@domain.com…" required>
+            <p id="login-email-err" class="field-error hidden"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Masukkan kata sandi…" required>
+              <button type="button" id="toggle-login-pw" class="pw-toggle-btn" aria-label="Tampilkan atau sembunyikan kata sandi">Lihat</button>
+            </div>
+            <p id="login-password-err" class="field-error hidden"></p>
+          </div>
+
+          <p id="login-global-err" class="inline-alert-error hidden" role="alert"></p>
+
+          <div class="auth-row-between">
+            <label class="checkbox-label" for="login-remember">
+              <input type="checkbox" id="login-remember" name="remember_me" checked>
+              <span>Tetap Login</span>
+            </label>
+            <button type="button" id="back-to-catalog-btn" class="text-link-btn">Lihat Katalog</button>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn-cta btn-full">Sign in</button>
+        </form>
+
+        <div class="auth-secondary-row">
+          <span>Belum punya akun?</span>
+          <button type="button" id="goto-register-btn" class="text-link-btn strong">Daftar</button>
+        </div>
+
+        <p class="auth-terms-note">
+          Dengan masuk, Anda menyetujui Syarat Layanan serta Kebijakan Privasi Ambust Marketplace.
+        </p>
+      </div>
+
+      <!-- Register Card -->
+      <div id="auth-register-card" class="auth-card hidden">
+        <h1>Daftar Akun Ambust</h1>
+        <p class="auth-subtitle">Buat akun baru sebagai Pembeli atau Mitra Penjual UMKM.</p>
+
+        <form id="register-form" novalidate>
+          <div class="form-group">
+            <label for="reg-name">Nama Lengkap</label>
+            <input type="text" id="reg-name" name="name" autocomplete="name" placeholder="Nama lengkap Anda…" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email</label>
+            <input type="email" id="reg-email" name="email" autocomplete="email" spellcheck="false" placeholder="email@domain.com…" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password (min. 8 karakter)</label>
+            <input type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter…" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-role">Peran Akun</label>
+            <select id="reg-role" name="role">
+              <option value="buyer">Pembeli (Buyer)</option>
+              <option value="seller">Penjual / Mitra UMKM</option>
+            </select>
+          </div>
+          <div id="reg-seller-fields" class="hidden">
+            <div class="form-group">
+              <label for="reg-shop-name">Nama Toko UMKM</label>
+              <input type="text" id="reg-shop-name" name="shop_name" autocomplete="organization" placeholder="Nama toko UMKM Anda…">
+            </div>
+            <div class="form-group">
+              <label for="reg-shop-city">Kota Toko</label>
+              <input type="text" id="reg-shop-city" name="shop_city" autocomplete="address-level2" placeholder="Kota lokasi toko…">
+            </div>
+          </div>
+          <p id="reg-err" class="inline-alert-error hidden" role="alert"></p>
+          <button type="submit" id="reg-submit-btn" class="btn-cta btn-full">Buat Akun</button>
+        </form>
+        <div class="auth-secondary-row">
+          <button type="button" id="back-to-login-from-reg" class="text-link-btn strong">Kembali ke Sign in</button>
+        </div>
+      </div>
+
+      <!-- Authenticated Change Password Card -->
+      <div id="auth-changepw-card" class="auth-card hidden">
+        <h1>Ubah Kata Sandi</h1>
+        <p class="auth-subtitle">Perbarui kata sandi akun Anda. Sesi perangkat lain akan dicabut otomatis.</p>
+        <form id="changepw-form" novalidate>
+          <div class="form-group">
+            <label for="cpw-current">Kata Sandi Saat Ini</label>
+            <input type="password" id="cpw-current" name="current_password" autocomplete="current-password" required>
+          </div>
+          <div class="form-group">
+            <label for="cpw-new">Kata Sandi Baru (min. 8 karakter)</label>
+            <input type="password" id="cpw-new" name="new_password" autocomplete="new-password" required>
+          </div>
+          <p id="cpw-err" class="inline-alert-error hidden" role="alert"></p>
+          <button type="submit" id="cpw-submit-btn" class="btn-cta btn-full">Simpan Kata Sandi Baru</button>
+        </form>
+        <div class="auth-secondary-row">
+          <button type="button" id="cancel-changepw-btn" class="text-link-btn strong">Kembali ke Dasbor</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW: APP SHELL (Public Catalog / Buyer / Seller / Admin)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell">
+    <header id="main-header" class="main-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <a href="#beranda" id="brand-home-link" class="brand-link" aria-label="Ambust Beranda">
+            <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+              <rect width="48" height="48" rx="10" fill="#0F265C"/>
+              <path d="M24 9 L37 39 H29.5 L27 32 H21 L18.5 39 H11 L24 9 Z" fill="#FFFFFF"/>
+              <polygon points="24,18 26.8,25.5 21.2,25.5" fill="#0F265C"/>
+              <path d="M16 28 L33 17 L29 24.5 L35 23.5 L20 34 Z" fill="#F97316"/>
+              <circle cx="36" cy="12" r="4" fill="#10B981"/>
+            </svg>
+            <span class="brand-wordmark" translate="no">Ambust</span>
+          </a>
+          <span id="role-pill-badge" class="role-pill">Katalog</span>
+        </div>
+
+        <!-- Buyer / Public Search Bar (H4, H6) -->
+        <div id="header-search-wrap" class="header-search-wrap">
+          <form id="global-search-form" class="search-form" role="search">
+            <label for="global-search-input" class="sr-only">Cari produk Ambust</label>
+            <input
+              type="search"
+              id="global-search-input"
+              name="q"
+              placeholder="Barang apa yang ingin Anda cari?"
+              autocomplete="off"
+            >
+            <button type="submit" class="search-submit-btn" aria-label="Cari produk">Cari</button>
+          </form>
+          <div id="search-dropdown" class="search-dropdown hidden" role="listbox" aria-label="Saran dan riwayat pencarian"></div>
+        </div>
+
+        <!-- Navigation Actions -->
+        <nav id="header-nav" class="header-nav" aria-label="Navigasi Utama">
+          <!-- Shared In-App Notification Bell (hidden for guests) -->
+          <div id="notif-menu-wrap" class="notif-menu-wrap hidden">
+            <button type="button" id="notif-bell-btn" class="nav-btn notif-bell-btn" aria-label="Notifikasi" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span id="notif-badge-count" class="notif-badge hidden">0</span>
+            </button>
+            <div id="notif-dropdown" class="notif-dropdown hidden" aria-label="Daftar Notifikasi">
+              <div class="notif-drop-head">
+                <strong>Notifikasi</strong>
+                <button type="button" id="notif-read-all-btn" class="text-link-btn">Tandai semua dibaca</button>
+              </div>
+              <div id="notif-list" class="notif-list">
+                <p class="muted-text">Belum ada notifikasi.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guest actions -->
+          <div id="nav-guest-actions" class="nav-group">
+            <button type="button" id="header-login-btn" class="btn-cta">Masuk / Daftar</button>
+          </div>
+
+          <!-- Buyer actions -->
+          <div id="nav-buyer-actions" class="nav-group hidden">
+            <button type="button" class="nav-btn" data-buyer-tab="help">Pusat Bantuan</button>
+            <button type="button" id="header-cart-btn" class="nav-btn cart-nav-btn" data-buyer-tab="cart">
+              <span>Keranjang</span>
+              <span id="cart-badge-count" class="cart-badge">0</span>
+            </button>
+            <div class="account-menu-wrap">
+              <button type="button" id="account-menu-toggle" class="nav-btn account-btn" aria-expanded="false">
+                <span id="header-user-name">Akun Saya</span>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div id="account-dropdown" class="account-dropdown hidden">
+                <button type="button" data-buyer-tab="home">Beranda Katalog</button>
+                <button type="button" data-buyer-tab="wishlist">Favorit &amp; Alamat</button>
+                <button type="button" data-buyer-tab="orders">Riwayat Pesanan &amp; Lacak Paket</button>
+                <button type="button" data-buyer-tab="help">Pusat Bantuan</button>
+                <button type="button" class="changepw-trigger">Ubah Kata Sandi</button>
+                <hr>
+                <button type="button" class="logout-trigger danger-text">Keluar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seller actions -->
+          <div id="nav-seller-actions" class="nav-group hidden">
+            <button type="button" class="nav-btn active" data-seller-tab="dashboard">Dashboard</button>
+            <button type="button" class="nav-btn" data-seller-tab="products">Kelola Produk</button>
+            <button type="button" class="nav-btn" data-seller-tab="vouchers">Voucher</button>
+            <button type="button" class="nav-btn" data-seller-tab="stock">Kelola Stok</button>
+            <button type="button" class="nav-btn" data-seller-tab="orders">Pesanan &amp; Komplain</button>
+            <button type="button" class="nav-btn changepw-trigger">Kata Sandi</button>
+            <button type="button" class="nav-btn logout-trigger">Keluar</button>
+          </div>
+
+          <!-- Admin actions -->
+          <div id="nav-admin-actions" class="nav-group hidden">
+            <button type="button" class="nav-btn active" data-admin-tab="health">Kesehatan Sistem</button>
+            <button type="button" class="nav-btn" data-admin-tab="moderation">Moderasi Platform</button>
+            <button type="button" class="nav-btn" data-admin-tab="payments">Payment Gateway</button>
+            <button type="button" class="nav-btn" data-admin-tab="stock">Kontrol Stok Terpusat</button>
+            <button type="button" class="nav-btn changepw-trigger">Kata Sandi</button>
+            <button type="button" class="nav-btn logout-trigger">Keluar</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content" tabindex="-1">
+      <!-- BUYER / PUBLIC WORKSPACE -->
+      <div id="buyer-workspace" class="workspace">
+        <!-- Tab: Home Catalog -->
+        <div id="buyer-tab-home" class="buyer-tab">
+          <section class="hero-section" aria-label="Sorotan Marketplace Ambust">
+            <div class="hero-banner-clean">
+              <div class="hero-clean-inner">
+                <h1>Marketplace UMKM Terverifikasi dengan Perlindungan Escrow</h1>
+                <p>Jelajahi produk asli dari penjual UMKM terverifikasi dengan pembaruan stok real-time dan pelacakan pengiriman transparan.</p>
+                <a href="#catalog-heading" class="btn-cta hero-anchor-btn">Lihat Katalog Produk</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="category-bar-section" aria-label="Kategori Produk">
+            <div id="category-tabs" class="category-tabs" role="tablist">
+              <button type="button" class="cat-tab active" data-cat="For You">For You</button>
+              <button type="button" class="cat-tab" data-cat="Elektronik">Elektronik</button>
+              <button type="button" class="cat-tab" data-cat="Fashion">Fashion</button>
+              <button type="button" class="cat-tab" data-cat="Olahraga">Olahraga</button>
+              <button type="button" class="cat-tab" data-cat="Hobi">Hobi</button>
+              <button type="button" class="cat-tab" data-cat="Kebutuhan Harian">Kebutuhan Harian</button>
+              <button type="button" class="cat-tab" data-cat="Kecantikan">Kecantikan</button>
+              <button type="button" class="cat-tab promo-tab" data-cat="11.11">11.11</button>
+            </div>
+
+            <div class="filter-bar">
+              <div class="filter-item">
+                <label for="filter-min-price">Harga Min</label>
+                <input type="number" id="filter-min-price" name="min_price" autocomplete="off" min="0" step="5000" placeholder="Rp 0">
+              </div>
+              <div class="filter-item">
+                <label for="filter-max-price">Harga Maks</label>
+                <input type="number" id="filter-max-price" name="max_price" autocomplete="off" min="0" step="5000" placeholder="Semua">
+              </div>
+              <div class="filter-item">
+                <label for="filter-rating">Rating</label>
+                <select id="filter-rating" name="min_rating">
+                  <option value="">Semua Rating</option>
+                  <option value="4">Rating ≥ 4.0</option>
+                  <option value="4.8">Rating ≥ 4.8</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="filter-city">Lokasi Toko</label>
+                <select id="filter-city" name="city">
+                  <option value="">Semua Kota</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="filter-sort">Urutkan</label>
+                <select id="filter-sort" name="sort">
+                  <option value="popular">Terpopuler</option>
+                  <option value="newest">Terbaru</option>
+                  <option value="price_asc">Harga Terendah</option>
+                  <option value="price_desc">Harga Tertinggi</option>
+                </select>
+              </div>
+              <button type="button" id="apply-filter-btn" class="btn-outline">Terapkan</button>
+              <button type="button" id="reset-filter-btn" class="btn-ghost">Reset Filter</button>
+            </div>
+          </section>
+
+          <section class="catalog-section" aria-label="Daftar Produk">
+            <div class="section-head-row">
+              <h2 id="catalog-heading">Katalog Produk</h2>
+              <span id="catalog-count" class="muted-text">Memuat produk…</span>
+            </div>
+            <div id="product-grid" class="product-grid"></div>
+
+            <div id="catalog-empty-state" class="empty-state hidden">
+              <h3>Belum ada produk yang sesuai</h3>
+              <p>Coba kata kunci lain atau atur ulang filter pencarian Anda.</p>
+              <button type="button" id="empty-reset-btn" class="btn-cta">Reset Filter</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab: Cart & One-Page Checkout -->
+        <div id="buyer-tab-cart" class="buyer-tab hidden">
+          <div class="page-header-row">
+            <h2>Keranjang &amp; Checkout</h2>
+            <button type="button" class="btn-outline" data-buyer-tab="home">← Lanjut Belanja</button>
+          </div>
+          <div id="cart-checkout-layout" class="cart-checkout-grid">
+            <div class="card-panel">
+              <h3>Daftar Item Keranjang</h3>
+              <div id="cart-items-list"></div>
+            </div>
+            <div class="card-panel">
+              <h3>One-Page Checkout</h3>
+              <form id="checkout-form" novalidate>
+                <div class="form-group">
+                  <label for="co-saved-address">Pilih Alamat Tersimpan</label>
+                  <select id="co-saved-address" name="saved_address">
+                    <option value="">-- Ketik alamat baru di bawah --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="co-address">Alamat Pengiriman Lengkap</label>
+                  <textarea id="co-address" name="shipping_address" autocomplete="street-address" rows="2" placeholder="Jalan, nomor, kecamatan, kota, kode pos…" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="co-voucher-code">Kode Voucher Promo (Opsional)</label>
+                  <div class="voucher-input-row">
+                    <input type="text" id="co-voucher-code" name="voucher_code" autocomplete="off" spellcheck="false" placeholder="Contoh: HEMAT10">
+                    <button type="button" id="co-apply-voucher-btn" class="btn-outline">Pakai</button>
+                  </div>
+                  <p id="co-voucher-feedback" class="muted-text mt-xs hidden"></p>
+                </div>
+                <div class="form-group">
+                  <label for="co-courier">Ekspedisi &amp; Estimasi Kirim</label>
+                  <select id="co-courier" name="courier">
+                    <option value="JNE Reguler (2-3 Hari)|15000">JNE Reguler (2-3 Hari) · Rp 15.000</option>
+                    <option value="SiCepat Express (1-2 Hari)|22000">SiCepat Express (1-2 Hari) · Rp 22.000</option>
+                    <option value="Pengiriman Hemat (3-5 Hari)|9000">Pengiriman Hemat (3-5 Hari) · Rp 9.000</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="co-payment">Metode Pembayaran</label>
+                  <select id="co-payment" name="payment_method">
+                    <option value="E-Wallet">E-Wallet (QRIS / Dompet Digital)</option>
+                    <option value="Transfer Bank">Transfer Bank (Virtual Account)</option>
+                    <option value="COD">COD (Bayar di Tempat)</option>
+                  </select>
+                </div>
+                <div class="checkout-summary">
+                  <div class="summary-line"><span>Subtotal Produk</span><strong id="co-subtotal">Rp 0</strong></div>
+                  <div id="co-discount-row" class="summary-line discount-line hidden"><span>Diskon Voucher</span><strong id="co-discount">− Rp 0</strong></div>
+                  <div class="summary-line"><span>Ongkos Kirim</span><strong id="co-shipping">Rp 15.000</strong></div>
+                  <div class="summary-line total"><span>Total Bayar</span><strong id="co-total">Rp 0</strong></div>
+                </div>
+                <div class="security-badge-box">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="4" y="9" width="12" height="8" rx="2"/>
+                    <path d="M7 9V6a3 3 0 016 0v3"/>
+                  </svg>
+                  <span>Pembayaran Aman &amp; Dilindungi Escrow Ambust</span>
+                </div>
+                <button type="submit" id="checkout-submit-btn" class="btn-cta btn-full">Checkout Sekarang</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Wishlist & Saved Addresses -->
+        <div id="buyer-tab-wishlist" class="buyer-tab hidden">
+          <div class="page-header-row">
+            <h2>Produk Favorit &amp; Buku Alamat</h2>
+            <button type="button" class="btn-outline" data-buyer-tab="home">← Kembali ke Beranda</button>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Produk Favorit (Wishlist)</h3>
+              <div id="buyer-wishlist-list" class="stack-list mt-sm"></div>
+            </div>
+            <div class="card-panel">
+              <h3>Buku Alamat Pengiriman</h3>
+              <form id="address-form" novalidate>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="addr-label">Label Alamat</label>
+                    <input type="text" id="addr-label" placeholder="Rumah / Kantor" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="addr-phone">No. Telepon</label>
+                    <input type="tel" id="addr-phone" placeholder="0812xxxxxxxx" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="addr-recipient">Nama Penerima</label>
+                  <input type="text" id="addr-recipient" placeholder="Nama lengkap penerima" required>
+                </div>
+                <div class="form-group">
+                  <label for="addr-full">Alamat Lengkap</label>
+                  <textarea id="addr-full" rows="2" placeholder="Jalan, nomor, kecamatan, kota, kode pos…" required></textarea>
+                </div>
+                <label class="checkbox-label mb-sm">
+                  <input type="checkbox" id="addr-default">
+                  <span>Jadikan alamat utama</span>
+                </label>
+                <button type="submit" id="addr-submit-btn" class="btn-cta btn-full">Simpan Alamat</button>
+              </form>
+              <div id="buyer-addresses-list" class="stack-list mt-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Orders & Track Package -->
+        <div id="buyer-tab-orders" class="buyer-tab hidden">
+          <div class="page-header-row">
+            <h2>Riwayat Pesanan &amp; Lacak Paket</h2>
+            <button type="button" class="btn-outline" data-buyer-tab="home">← Kembali ke Beranda</button>
+          </div>
+          <div id="buyer-orders-list" class="stack-list"></div>
+        </div>
+
+        <!-- Tab: Help Center & Return -->
+        <div id="buyer-tab-help" class="buyer-tab hidden">
+          <div class="page-header-row">
+            <h2>Pusat Bantuan &amp; Pengajuan Retur</h2>
+            <button type="button" class="btn-outline" data-buyer-tab="home">← Kembali ke Beranda</button>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Form Pengajuan Retur Barang</h3>
+              <form id="return-form" novalidate>
+                <div class="form-group">
+                  <label for="ret-order-id">Pilih Pesanan</label>
+                  <select id="ret-order-id" name="order_id" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="ret-reason">Alasan Pengembalian (min. 10 karakter)</label>
+                  <textarea id="ret-reason" name="reason" autocomplete="off" rows="3" placeholder="Jelaskan kondisi barang yang rusak atau tidak sesuai…" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="ret-evidence-file">Unggah Foto Bukti Barang (JPG/PNG/WebP, maks. 2 MB)</label>
+                  <input type="file" id="ret-evidence-file" name="evidence_file" accept="image/jpeg,image/png,image/webp" required>
+                  <input type="hidden" id="ret-evidence" name="evidence_url">
+                  <p id="ret-upload-status" class="muted-text mt-xs">Belum ada foto bukti diunggah.</p>
+                  <img id="ret-evidence-preview" src="" alt="Pratinjau foto bukti retur" width="140" height="140" class="upload-preview-img hidden">
+                </div>
+                <button type="submit" id="return-submit-btn" class="btn-cta btn-full">Kirim Pengajuan Retur</button>
+              </form>
+            </div>
+            <div class="card-panel">
+              <h3>Riwayat Tiket Retur &amp; Garansi</h3>
+              <p class="muted-text">Dana pesanan ditahan aman dalam Escrow hingga pesanan dikonfirmasi selesai atau mediasi retur diputuskan Admin.</p>
+              <div id="buyer-returns-history" class="stack-list mt-sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SELLER WORKSPACE -->
+      <div id="seller-workspace" class="workspace hidden">
+        <div id="seller-tab-dashboard" class="seller-tab">
+          <div class="page-header-row">
+            <h2>Dashboard Mitra Penjual UMKM</h2>
+            <span id="seller-shop-status-badge" class="status-badge">Memuat…</span>
+          </div>
+          <p id="seller-verification-note" class="inline-alert-error hidden"></p>
+          <div id="seller-stats-grid" class="kpi-grid"></div>
+          <div class="card-panel mt-md">
+            <h3>Peringatan Stok Menipis (≤ 15 Unit)</h3>
+            <div id="seller-low-stock-list"></div>
+          </div>
+          <div class="card-panel mt-md">
+            <h3>Edit Profil Toko UMKM</h3>
+            <form id="seller-shop-form" novalidate>
+              <div class="two-col-inline">
+                <div class="form-group">
+                  <label for="ss-name">Nama Toko</label>
+                  <input type="text" id="ss-name" required>
+                </div>
+                <div class="form-group">
+                  <label for="ss-city">Kota Asal Pengiriman</label>
+                  <input type="text" id="ss-city" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="ss-desc">Deskripsi Toko Publik</label>
+                <textarea id="ss-desc" rows="2" placeholder="Ceritakan produk unggulan dan jam operasional toko Anda…"></textarea>
+              </div>
+              <button type="submit" id="ss-submit-btn" class="btn-cta">Simpan Profil Toko</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="seller-tab-vouchers" class="seller-tab hidden">
+          <div class="page-header-row">
+            <h2>Voucher Promo Toko</h2>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Buat Voucher Diskon Baru</h3>
+              <form id="seller-voucher-form" novalidate>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="sv-code">Kode Voucher</label>
+                    <input type="text" id="sv-code" spellcheck="false" placeholder="HEMAT10" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sv-type">Tipe Diskon</label>
+                    <select id="sv-type">
+                      <option value="percent">Persentase (%)</option>
+                      <option value="fixed">Nominal Tetap (Rp)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="sv-value">Nilai Diskon</label>
+                    <input type="number" id="sv-value" min="1" placeholder="10" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sv-quota">Kuota Pemakaian</label>
+                    <input type="number" id="sv-quota" min="1" value="20" required>
+                  </div>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="sv-min-spend">Min. Belanja (Rp)</label>
+                    <input type="number" id="sv-min-spend" min="0" value="0">
+                  </div>
+                  <div class="form-group">
+                    <label for="sv-max-discount">Maks. Potongan (Opsional)</label>
+                    <input type="number" id="sv-max-discount" min="0" placeholder="25000">
+                  </div>
+                </div>
+                <button type="submit" id="sv-submit-btn" class="btn-cta btn-full">Buat Voucher Toko</button>
+              </form>
+            </div>
+            <div class="card-panel">
+              <h3>Daftar Voucher Aktif</h3>
+              <div id="seller-vouchers-list" class="stack-list mt-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="seller-tab-products" class="seller-tab hidden">
+          <div class="page-header-row">
+            <h2>Kelola Produk &amp; SEO On-Page</h2>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3 id="seller-prod-form-title">Tambah Produk Baru</h3>
+              <form id="seller-product-form" novalidate>
+                <input type="hidden" id="sp-edit-id" name="edit_id">
+                <div class="form-group">
+                  <label for="sp-name">Nama Produk</label>
+                  <input type="text" id="sp-name" name="name" autocomplete="off" placeholder="Nama produk lengkap…" required>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="sp-sku">Kode SKU</label>
+                    <input type="text" id="sp-sku" name="sku" autocomplete="off" spellcheck="false" placeholder="SKU-PRODUK-01" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-category">Kategori</label>
+                    <select id="sp-category" name="category">
+                      <option value="Hobi">Hobi</option>
+                      <option value="Elektronik">Elektronik</option>
+                      <option value="Fashion">Fashion</option>
+                      <option value="Olahraga">Olahraga</option>
+                      <option value="Kebutuhan Harian">Kebutuhan Harian</option>
+                      <option value="Kecantikan">Kecantikan</option>
+                      <option value="11.11">11.11</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="sp-price">Harga (Rp)</label>
+                    <input type="number" id="sp-price" name="price" autocomplete="off" min="100" placeholder="50000" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-stock">Stok Awal</label>
+                    <input type="number" id="sp-stock" name="stock" autocomplete="off" min="0" placeholder="10" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="sp-image-file">Foto Produk (JPG, PNG, atau WebP, maks. 2 MB)</label>
+                  <input type="file" id="sp-image-file" name="image_file" accept="image/jpeg,image/png,image/webp">
+                  <input type="hidden" id="sp-image-url" name="image_url">
+                  <p id="sp-upload-status" class="muted-text mt-xs">Unggah foto produk untuk disimpan di peladen.</p>
+                  <img id="sp-image-preview" src="" alt="Pratinjau foto produk" width="140" height="140" class="upload-preview-img hidden">
+                </div>
+                <div class="form-group">
+                  <label for="sp-desc">Deskripsi Produk</label>
+                  <textarea id="sp-desc" name="description" autocomplete="off" rows="2" placeholder="Detail bahan, ukuran, dan keunggulan produk…"></textarea>
+                </div>
+                <fieldset class="seo-fieldset">
+                  <legend>Varian Opsional (Jika Ada)</legend>
+                  <div class="two-col-inline">
+                    <div class="form-group">
+                      <label for="sp-var-char">Opsi Karakter / Warna</label>
+                      <input type="text" id="sp-var-char" autocomplete="off" placeholder="Contoh: Hitam, Natural…">
+                    </div>
+                    <div class="form-group">
+                      <label for="sp-var-side">Tipe / Ukuran</label>
+                      <input type="text" id="sp-var-side" autocomplete="off" placeholder="Contoh: 250g, 2 Sisi…">
+                    </div>
+                  </div>
+                  <div class="two-col-inline">
+                    <div class="form-group">
+                      <label for="sp-var-stock">Stok Varian</label>
+                      <input type="number" id="sp-var-stock" min="0" placeholder="10">
+                    </div>
+                    <div class="form-group">
+                      <label for="sp-var-delta">Selisih Harga (Rp)</label>
+                      <input type="number" id="sp-var-delta" value="0">
+                    </div>
+                  </div>
+                  <button type="button" id="sp-add-var-btn" class="btn-outline">+ Tambah Varian</button>
+                  <div id="sp-variants-preview" class="stack-list mt-xs"></div>
+                </fieldset>
+                <fieldset class="seo-fieldset">
+                  <legend>Panel SEO On-Page &amp; Live Preview</legend>
+                  <div class="form-group">
+                    <label for="sp-meta-title">Meta Title</label>
+                    <input type="text" id="sp-meta-title" name="meta_title" autocomplete="off" placeholder="Judul ramah mesin pencari…" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-slug">Slug URL</label>
+                    <input type="text" id="sp-slug" name="slug" autocomplete="off" spellcheck="false" placeholder="nama-produk-anda" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-keywords">Kata Kunci Pencarian</label>
+                    <input type="text" id="sp-keywords" name="seo_keywords" autocomplete="off" placeholder="kata kunci relevan…">
+                  </div>
+                  <div class="seo-snippet-preview">
+                    <div class="seo-url" id="seo-preview-url">https://ambust.id/p/nama-produk</div>
+                    <div class="seo-title" id="seo-preview-title">Judul Produk Anda · Ambust</div>
+                    <div class="seo-desc" id="seo-preview-desc">Deskripsi singkat produk untuk hasil pencarian.</div>
+                  </div>
+                </fieldset>
+                <div class="btn-row">
+                  <button type="submit" id="sp-submit-btn" class="btn-cta">Simpan Produk</button>
+                  <button type="button" id="sp-reset-btn" class="btn-outline">Reset</button>
+                </div>
+              </form>
+            </div>
+            <div class="card-panel">
+              <h3>Katalog Produk Toko Anda</h3>
+              <div id="seller-products-list" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="seller-tab-stock" class="seller-tab hidden">
+          <div class="page-header-row">
+            <h2>Kelola Stok per SKU</h2>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Perbarui Stok Gudang SKU</h3>
+              <form id="seller-stock-form" novalidate>
+                <div class="form-group">
+                  <label for="stock-sku-input">Kode SKU Produk</label>
+                  <input type="text" id="stock-sku-input" name="sku" autocomplete="off" spellcheck="false" placeholder="Masukkan SKU produk…" required>
+                </div>
+                <div class="form-group">
+                  <label for="stock-new-qty">Jumlah Stok Fisik Baru (≥ 0)</label>
+                  <input type="number" id="stock-new-qty" name="new_stock" autocomplete="off" min="0" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                  <label for="stock-note">Catatan Audit</label>
+                  <input type="text" id="stock-note" name="note" autocomplete="off" placeholder="Contoh: Stock opname gudang…">
+                </div>
+                <button type="submit" id="stock-submit-btn" class="btn-cta btn-full">Sinkronisasi Stok ke Database</button>
+              </form>
+            </div>
+            <div class="card-panel">
+              <h3>Riwayat Log Pembaruan Stok</h3>
+              <div id="seller-stock-logs" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="seller-tab-orders" class="seller-tab hidden">
+          <div class="page-header-row">
+            <h2>Proses Pesanan &amp; Tangani Komplain Retur</h2>
+            <a href="/api/seller/orders/export" class="btn-outline" download>Unduh Laporan CSV</a>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-panel">
+              <h3>Pesanan Masuk</h3>
+              <div id="seller-orders-list" class="stack-list"></div>
+            </div>
+            <div class="card-panel">
+              <h3>Komplain &amp; Retur Pembeli</h3>
+              <div id="seller-returns-list" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN WORKSPACE -->
+      <div id="admin-workspace" class="workspace hidden">
+        <div id="admin-tab-health" class="admin-tab">
+          <div class="page-header-row">
+            <h2>Dashboard Monitoring Kesehatan Sistem</h2>
+            <button type="button" id="admin-refresh-health-btn" class="btn-outline">Segarkan Metrik</button>
+          </div>
+          <div id="admin-health-kpis" class="kpi-grid"></div>
+          <div class="card-panel mt-md">
+            <h3>Log Audit &amp; Keamanan Sistem</h3>
+            <div id="admin-security-logs" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div id="admin-tab-moderation" class="admin-tab hidden">
+          <div class="page-header-row">
+            <h2>Moderasi Platform</h2>
+          </div>
+          <div class="stack-list">
+            <div class="card-panel">
+              <h3>Antrean Verifikasi Pendaftaran Toko UMKM</h3>
+              <div id="admin-shops-queue" class="stack-list"></div>
+            </div>
+            <div class="card-panel">
+              <h3>Eskalasi Sengketa Retur Pembeli vs Penjual</h3>
+              <div id="admin-disputes-queue" class="stack-list"></div>
+            </div>
+            <div class="card-panel">
+              <h3>Audit Katalog Produk</h3>
+              <div id="admin-products-audit" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-tab-payments" class="admin-tab hidden">
+          <div class="page-header-row">
+            <h2>Monitoring Transaksi &amp; Escrow</h2>
+            <a href="/api/admin/orders/export" class="btn-outline" download>Ekspor Laporan CSV</a>
+          </div>
+          <div class="card-panel">
+            <h3>Log Webhook &amp; Rekonsiliasi Pembayaran</h3>
+            <div id="admin-webhooks-list" class="table-responsive"></div>
+          </div>
+          <div class="two-col-grid mt-md">
+            <div class="card-panel">
+              <h3>Buat Voucher Platform Global</h3>
+              <form id="admin-voucher-form" novalidate>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="av-code">Kode Voucher</label>
+                    <input type="text" id="av-code" spellcheck="false" placeholder="AMBUST15" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="av-type">Tipe Diskon</label>
+                    <select id="av-type">
+                      <option value="percent">Persentase (%)</option>
+                      <option value="fixed">Nominal Tetap (Rp)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="av-value">Nilai Diskon</label>
+                    <input type="number" id="av-value" min="1" placeholder="15" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="av-quota">Kuota Pemakaian</label>
+                    <input type="number" id="av-quota" min="1" value="50" required>
+                  </div>
+                </div>
+                <div class="two-col-inline">
+                  <div class="form-group">
+                    <label for="av-min-spend">Min. Belanja (Rp)</label>
+                    <input type="number" id="av-min-spend" min="0" value="0">
+                  </div>
+                  <div class="form-group">
+                    <label for="av-max-discount">Maks. Potongan (Opsional)</label>
+                    <input type="number" id="av-max-discount" min="0" placeholder="50000">
+                  </div>
+                </div>
+                <button type="submit" id="av-submit-btn" class="btn-cta btn-full">Terbitkan Voucher Platform</button>
+              </form>
+            </div>
+            <div class="card-panel">
+              <h3>Daftar Voucher Platform &amp; Toko</h3>
+              <div id="admin-vouchers-list" class="stack-list mt-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-tab-stock" class="admin-tab hidden">
+          <div class="page-header-row">
+            <h2>Kontrol Stok Terpusat B2B/B2C</h2>
+          </div>
+          <div class="card-panel">
+            <h3>Rekonsiliasi Stok &amp; Pencegahan Overselling</h3>
+            <div id="admin-stock-table" class="table-responsive"></div>
+          </div>
+          <div class="card-panel mt-md">
+            <h3>Log Audit Pembaruan Stok</h3>
+            <div id="admin-qr-logs" class="stack-list"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Persistent Footer (H10) -->
+    <footer class="main-footer">
+      <div class="footer-inner">
+        <div>
+          <strong translate="no">Ambust Marketplace</strong>: Sistem Informasi E-Commerce Multi-Peran (Rust Axum + SQLite WAL).
+        </div>
+        <div class="footer-links">
+          <button type="button" class="text-link-btn" id="footer-help-btn">Pusat Bantuan</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PRODUCT DETAIL (Buyer Flow b)
+       ========================================================= -->
+  <div id="product-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-card product-modal">
+      <button type="button" id="pm-close-btn" class="modal-close-x" aria-label="Tutup detail produk">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="pm-layout">
+        <div class="pm-gallery">
+          <img id="pm-main-img" src="" alt="Foto Produk" width="400" height="400" class="pm-main-img">
+          <div id="pm-thumbs" class="pm-thumbs"></div>
+        </div>
+        <div class="pm-info">
+          <div class="pm-shop-row">
+            <button type="button" id="pm-shop-badge" class="shop-official-badge shop-link-btn" title="Lihat etalase toko">Toko</button>
+            <span id="pm-shop-city" class="muted-text">Kota</span>
+            <button type="button" id="pm-wishlist-btn" class="wishlist-btn" aria-pressed="false" aria-label="Simpan ke Favorit">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <span id="pm-wishlist-label">Favorit</span>
+            </button>
+            <span id="pm-in-cart-bell" class="in-cart-bell hidden" title="Produk ini sudah ada di keranjang Anda">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M10 3a5 5 0 00-5 5v3l-1.5 2.5h13L15 11V8a5 5 0 00-5-5z"/>
+                <path d="M8.5 16a1.5 1.5 0 003 0"/>
+              </svg>
+              <span>Sudah Ada di Keranjang</span>
+            </span>
+          </div>
+          <h2 id="pm-title">Nama Produk</h2>
+          <div class="pm-rating-row">
+            <span>★ <strong id="pm-rating">5.0</strong></span>
+            <span>•</span>
+            <span id="pm-sold">0 terjual</span>
+            <span>•</span>
+            <span id="pm-stock-label" class="stock-pill">Stock: 0</span>
+          </div>
+          <div id="pm-price" class="pm-price">Rp 0</div>
+
+          <div id="pm-variants-section" class="pm-variants-section hidden">
+            <div class="variant-group">
+              <div class="variant-label">Pilih Opsi <span class="req-star">*</span></div>
+              <div id="pm-char-options" class="variant-chips"></div>
+            </div>
+            <div class="variant-group" id="pm-side-group">
+              <div class="variant-label">Pilih Tipe <span class="req-star">*</span></div>
+              <div id="pm-side-options" class="variant-chips"></div>
+            </div>
+            <p id="pm-variant-hint" class="variant-hint">Pilih varian terlebih dahulu agar tombol aktif.</p>
+          </div>
+
+          <div class="pm-qty-row">
+            <span class="variant-label">Jumlah</span>
+            <div class="qty-stepper">
+              <button type="button" id="pm-qty-minus" aria-label="Kurangi jumlah">−</button>
+              <input type="number" id="pm-qty-input" name="quantity" value="1" min="1" aria-label="Jumlah beli">
+              <button type="button" id="pm-qty-plus" aria-label="Tambah jumlah">+</button>
+            </div>
+            <button type="button" id="pm-remove-cart-btn" class="btn-icon-trash hidden" aria-label="Hapus dari keranjang" title="Hapus dari keranjang">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="pm-tooltip-row">
+            <button type="button" id="pm-tooltip-toggle" class="tooltip-trigger" aria-expanded="false">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.5"/>
+                <path d="M10 9v4M10 6.5h.01" stroke-linecap="round"/>
+              </svg>
+              <span>Estimasi Ongkos Kirim &amp; Garansi Pengembalian</span>
+            </button>
+            <div id="pm-tooltip-box" class="tooltip-box hidden">
+              Ongkos kirim mulai Rp 9.000 (estimasi 1–5 hari kerja). Garansi retur 7 hari dengan bukti foto barang via Pusat Bantuan Ambust.
+            </div>
+          </div>
+
+          <div id="pm-lock-alert" class="inline-alert-error hidden"></div>
+
+          <div class="pm-cta-row">
+            <button type="button" id="pm-add-cart-btn" class="btn-cta">Tambah ke Keranjang</button>
+            <button type="button" id="pm-buy-now-btn" class="btn-navy">Beli Langsung</button>
+          </div>
+
+          <div class="pm-description-box">
+            <h3>Spesifikasi &amp; Deskripsi Produk</h3>
+            <p id="pm-desc-text"></p>
+            <ul id="pm-specs-list"></ul>
+          </div>
+
+          <div id="pm-reviews-section" class="pm-reviews-box">
+            <div class="section-head-row">
+              <h3>Ulasan Pembeli Terverifikasi</h3>
+              <span id="pm-reviews-count" class="muted-text">0 ulasan</span>
+            </div>
+            <div id="pm-reviews-list" class="stack-list mt-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PUBLIC SHOP STOREFRONT -->
+  <div id="shop-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sm-name">
+    <div class="modal-card shop-modal">
+      <button type="button" id="sm-close-btn" class="modal-close-x" aria-label="Tutup etalase toko">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M5 5L15 15M15 5L5 15" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="shop-modal-header">
+        <div class="pm-shop-row">
+          <span id="sm-badge" class="shop-official-badge">Terverifikasi</span>
+          <span id="sm-city" class="muted-text">Kota</span>
+        </div>
+        <h2 id="sm-name">Nama Toko</h2>
+        <p id="sm-desc" class="muted-text"></p>
+        <div id="sm-stats" class="shop-stats-row"></div>
+      </div>
+      <div id="sm-products-grid" class="product-grid mt-sm"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       REUSABLE ACCESSIBLE DIALOG (Replaces confirm/prompt)
+       ========================================================= -->
+  <dialog id="ambust-dialog" class="ambust-dialog" aria-labelledby="dlg-title">
+    <form method="dialog" id="dlg-form" class="dlg-content">
+      <h3 id="dlg-title">Konfirmasi</h3>
+      <p id="dlg-message" class="muted-text"></p>
+      <div id="dlg-input-wrap" class="form-group hidden">
+        <label for="dlg-input" id="dlg-input-label">Catatan</label>
+        <input type="text" id="dlg-input" name="dialog_input" autocomplete="off">
+      </div>
+      <div class="btn-row dlg-actions">
+        <button type="button" id="dlg-cancel-btn" class="btn-outline">Batal</button>
+        <button type="submit" id="dlg-confirm-btn" class="btn-cta">Lanjutkan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/buyer.js"></script>
+  <script src="/js/seller.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

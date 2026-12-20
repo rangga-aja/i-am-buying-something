@@ -1,0 +1,10 @@
+target/
+dist/
+*.ps1
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.git/
+tests/
