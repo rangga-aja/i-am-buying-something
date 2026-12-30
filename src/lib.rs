@@ -1,6 +1,7 @@
 pub mod bootstrap;
 pub mod config;
 pub mod db;
+pub mod demo;
 pub mod models;
 pub mod routes;
 pub mod security;

@@ -33,10 +33,16 @@ async fn main() {
         .with_max_level(tracing::Level::INFO)
         .init();
 
-    let config = AppConfig::from_env().unwrap_or_else(|e| {
-        eprintln!("Konfigurasi error: {}", e);
-        std::process::exit(1);
-    });
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let demo = args.iter().any(|s| s == "--demo");
+    let config = if demo {
+        ambust::demo::config()
+    } else {
+        AppConfig::from_env().unwrap_or_else(|e| {
+            eprintln!("Konfigurasi error: {}", e);
+            std::process::exit(1);
+        })
+    };
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
         .parse()
@@ -50,6 +56,21 @@ async fn main() {
         std::process::exit(1);
     });
 
+    if demo {
+        ambust::demo::seed(&state.pool)
+            .await
+            .expect("Gagal menyiapkan demo lokal");
+    }
+    if let Some(action) = args
+        .iter()
+        .position(|s| s == "--reset-code" || s == "--enable-2fa" || s == "--demo-otp")
+    {
+        if let Err(e) = ambust::routes::auth::account_command(&state, &args[action..], demo).await {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let app = build_app(state);
     let listener = tokio::net::TcpListener::bind(addr)
         .await

@@ -370,6 +370,7 @@ async fn update_product(
 
 #[derive(Deserialize)]
 pub struct QrStockScanReq {
+    pub scan_method: Option<String>,
     pub sku: String,
     pub new_stock: i64,
     pub note: Option<String>,
@@ -429,7 +430,7 @@ async fn scan_qr_stock(
 
     sqlx::query(
         "INSERT INTO qr_stock_logs (id, product_id, shop_id, actor_id, sku_scanned, scan_method, previous_stock, new_stock, b2b_discrepancy, note, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 'manual_sku', ?6, ?7, ?8, ?9, ?10)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?11, ?6, ?7, ?8, ?9, ?10)",
     )
     .bind(&log_id)
     .bind(&product.id)
@@ -441,6 +442,7 @@ async fn scan_qr_stock(
     .bind(discrepancy)
     .bind(&note)
     .bind(&now_str)
+    .bind(if req.scan_method.as_deref() == Some("qr_camera") { "qr_camera" } else { "manual_sku" })
     .execute(&state.pool)
     .await
     .map_err(internal_err)?;
@@ -533,6 +535,9 @@ async fn process_seller_order(
     };
 
     let now_str = Utc::now().to_rfc3339();
+    if order.order_status != "diproses" || order.payment_status != "paid" || order.escrow_status != "held" {
+        return Err(err_resp(StatusCode::CONFLICT, "Status pembayaran atau pesanan tidak dapat diproses."));
+    }
     if req.action == "ship" {
         let resi = req
             .tracking_number

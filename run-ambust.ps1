@@ -1,6 +1,7 @@
 param(
   [string]$BindHost = "127.0.0.1",
-  [int]$Port = 3000
+  [int]$Port = 3000,
+  [switch]$Demo
 )
 
 $ErrorActionPreference = "Stop"
@@ -8,6 +9,12 @@ $binPath = "dist\ambust.exe"
 if (-not (Test-Path $binPath)) {
   Write-Host "dist\ambust.exe belum ada. Jalankan .\build-slim.ps1 terlebih dahulu." -ForegroundColor Red
   exit 1
+}
+
+if ($Demo) {
+  if ($PSBoundParameters.ContainsKey('Port')) { $env:AMBUST_DEMO_PORT = "$Port" }
+  & $binPath --demo
+  exit $LASTEXITCODE
 }
 
 if (-not $env:HOST) { $env:HOST = $BindHost }

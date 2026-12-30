@@ -3,6 +3,7 @@ pub mod auth;
 pub mod buyer;
 pub mod seller;
 pub mod uploads;
+mod support;
 
 use axum::{
     extract::{Path, State},
@@ -24,6 +25,7 @@ use crate::{
 pub fn api_router() -> Router<AppState> {
     Router::new()
         .nest("/auth", auth::router())
+        .merge(support::router())
         .nest("/uploads", uploads::router())
         .route("/notifications", get(list_notifications))
         .route("/notifications/read-all", post(mark_all_notifications_read))

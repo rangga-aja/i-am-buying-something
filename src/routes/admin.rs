@@ -25,6 +25,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(system_health))
         .route("/moderation", get(get_moderation_queue))
+        .route("/users/:id", patch(set_user_status))
         .route("/shops/:id/verify", patch(verify_shop))
         .route("/products/:id/moderate", patch(moderate_product))
         .route("/disputes/:id/resolve", patch(resolve_dispute))
@@ -45,7 +46,13 @@ async fn system_health(State(state): State<AppState>, headers: HeaderMap) -> Api
         .fetch_one(&state.pool)
         .await
         .is_ok();
-    let metrics = state.metrics.read().await;
+    let (shops,payments,stock,chat):(i64,i64,i64,i64)=sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM shops WHERE verification_status='pending'),
+                (SELECT COUNT(*) FROM payment_webhooks WHERE status IN ('timeout','failed')),
+                (SELECT COUNT(*) FROM products WHERE status='active' AND b2b_stock_expected<>stock),
+                (SELECT COUNT(*) FROM support_messages WHERE id IN
+                    (SELECT MAX(id) FROM support_messages GROUP BY buyer_id) AND buyer_id=sender_id)"
+    ).fetch_one(&state.pool).await.map_err(internal_err)?;
 
     let security_logs: Vec<AuditLogRow> = sqlx::query_as(
         "SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 20",
@@ -54,7 +61,9 @@ async fn system_health(State(state): State<AppState>, headers: HeaderMap) -> Api
     .await
     .map_err(internal_err)?;
 
+    let metrics = state.metrics.read().await;
     Ok(Json(json!({
+        "queue": {"shops":shops, "payments":payments,"stock":stock,"chat":chat},
         "uptime_seconds": uptime_secs,
         "total_requests": metrics.total_requests,
         "error_count": metrics.error_count,
@@ -89,7 +98,12 @@ async fn get_moderation_queue(
     .await
     .map_err(internal_err)?;
 
+    let users:Vec<(String,String,String,i64)>=sqlx::query_as(
+        "SELECT id,name,role,is_active FROM users WHERE role IN ('buyer','seller') ORDER BY name"
+    ).fetch_all(&state.pool).await.map_err(internal_err)?;
+
     Ok(Json(json!({
+        "users": users.into_iter().map(|(id,name,role,active)|json!({"id":id, "name":name,"role":role,"active":active==1})).collect::<Vec<_>>(),
         "shops": shops,
         "products": products,
         "disputes": disputes
@@ -567,23 +581,19 @@ async fn reconcile_payment(
     let now_str = Utc::now().to_rfc3339();
     let msg = match req.action.as_str() {
         "retry_reconcile" => {
-            sqlx::query(
-                "UPDATE payment_webhooks SET status = 'reconciled', retry_count = retry_count + 1, updated_at = ?1 WHERE id = ?2",
-            )
-            .bind(&now_str)
-            .bind(&wh.id)
-            .execute(&state.pool)
-            .await
-            .map_err(internal_err)?;
-
-            sqlx::query(
-                "UPDATE orders SET payment_status = 'paid', order_status = 'diproses', updated_at = ?1 WHERE id = ?2",
-            )
-            .bind(&now_str)
-            .bind(&wh.order_id)
-            .execute(&state.pool)
-            .await
-            .map_err(internal_err)?;
+            let mut tx=state.pool.begin().await.map_err(internal_err)?;
+            let updated=sqlx::query(
+                "UPDATE payment_webhooks SET status='reconciled',retry_count=retry_count+1,updated_at=?
+                 WHERE id=? AND status IN ('timeout','failed')"
+            ).bind(&now_str).bind(&wh.id).execute(&mut *tx).await.map_err(internal_err)?;
+            let order=sqlx::query(
+                "UPDATE orders SET payment_status='paid',order_status='diproses',updated_at=?
+                 WHERE id=? AND order_status='menunggu_bayar' AND payment_status IN ('pending','timeout','failed') AND escrow_status='held'"
+            ).bind(&now_str).bind(&wh.order_id).execute(&mut *tx).await.map_err(internal_err)?;
+            if updated.rows_affected()!=1 || order.rows_affected()!=1 {
+                return Err(err_resp(StatusCode::CONFLICT,"Transaksi sudah berubah atau tidak dapat direkonsiliasi."));
+            }
+            tx.commit().await.map_err(internal_err)?;
 
             "Rekonsiliasi pembayaran berhasil disinkronkan ke status Lunas."
         }
@@ -767,4 +777,29 @@ async fn sync_central_stock(
     Ok(Json(json!({
         "message": format!("Stok terpusat {} berhasil disinkronkan ({} unit).", prod.sku, prod.stock)
     })))
+}
+
+
+#[derive(Deserialize)]
+struct UserStatus { active:bool }
+
+async fn set_user_status(
+    State(state):State<AppState>, headers:HeaderMap, Path(id):Path<String>, Json(req):Json<UserStatus>
+) -> ApiResult<Value> {
+    let admin=require_role_with_csrf(&state,&headers,&["admin"]).await?;
+    let mut tx=state.pool.begin().await.map_err(internal_err)?;
+    let result=sqlx::query("UPDATE users SET is_active=? WHERE id=? AND role IN ('buyer','seller') AND is_active<>?")
+        .bind(req.active).bind(&id).bind(req.active).execute(&mut *tx).await.map_err(internal_err)?;
+    if result.rows_affected()!=1 {
+        return Err(err_resp(StatusCode::CONFLICT,"Status akun sudah berubah atau akun tidak ditemukan."));
+    }
+    if !req.active {
+        sqlx::query("DELETE FROM sessions WHERE user_id=?").bind(&id).execute(&mut *tx).await.map_err(internal_err)?;
+    }
+    let message=if req.active {"Akun diaktifkan kembali."} else {"Akun ditangguhkan."};
+    sqlx::query("INSERT INTO audit_logs(id,actor_id,actor_role,action,target_type,target_id,details,created_at) VALUES(?,?,'admin','USER_STATUS','user',?,?,?)")
+        .bind(Uuid::new_v4().to_string()).bind(admin.user_id).bind(&id).bind(message).bind(Utc::now().to_rfc3339())
+        .execute(&mut *tx).await.map_err(internal_err)?;
+    tx.commit().await.map_err(internal_err)?;
+    Ok(Json(json!({"message":message})))
 }

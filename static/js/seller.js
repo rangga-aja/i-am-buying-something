@@ -3,7 +3,68 @@ const SellerModule = (() => {
   let initialized = false;
   let draftVariants = [];
 
+  const preview = document.getElementById('qr-preview');
+  const scanButton = document.getElementById('scan-qr');
+  const scanStatus = document.getElementById('scan-status');
+  const skuField = document.getElementById('stock-sku-input');
+  let scanned = false;
+  let scanId = 0;
+
+  function stopCamera() {
+    scanId++;
+    preview.srcObject?.getTracks().forEach(track => track.stop());
+    preview.srcObject = null;
+    preview.hidden = true;
+    scanButton.textContent = 'Pindai kode QR';
+  }
+  async function scan() {
+    if (preview.srcObject) {
+      stopCamera();
+      scanStatus.textContent = 'Pemindaian dihentikan.';
+      return;
+    }
+    const id = ++scanId;
+    scanButton.disabled = true;
+    try {
+      if (!window.BarcodeDetector || !navigator.mediaDevices) throw Error();
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}});
+      if (id !== scanId) { stream.getTracks().forEach(track => track.stop()); return; }
+      preview.srcObject = stream;
+      preview.hidden = false;
+      await preview.play();
+      scanButton.disabled = false;
+      scanButton.textContent = 'Hentikan kamera';
+      scanStatus.textContent = 'Arahkan kamera ke kode QR berisi SKU.';
+      while (id === scanId) {
+        const [result] = await detector.detect(preview);
+        if (id !== scanId) break;
+        if (result?.rawValue.trim()) {
+          skuField.value = result.rawValue.trim();
+          scanned = true;
+          stopCamera();
+          scanStatus.textContent = 'SKU terbaca. Periksa kode sebelum menyimpan stok.';
+          document.getElementById('stock-new-qty').focus();
+          break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+    } catch {
+      if (id === scanId) {
+        stopCamera();
+        scanStatus.textContent = 'Kamera atau pembaca QR tidak tersedia. Masukkan SKU secara manual.';
+        skuField.focus();
+      }
+    } finally { scanButton.disabled = false; }
+  }
+  scanButton.onclick = scan;
+  skuField.oninput = () => { scanned = false; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
+  document.querySelectorAll('.changepw-trigger,.logout-trigger').forEach(button => button.addEventListener('click', stopCamera));
+
   function switchTab(tabName) {
+    stopCamera();
+    window.scrollTo(0, 0);
     ['dashboard', 'products', 'vouchers', 'stock', 'orders'].forEach((t) => {
       document.getElementById(`seller-tab-${t}`).classList.toggle('hidden', t !== tabName);
     });
@@ -138,10 +199,21 @@ const SellerModule = (() => {
           .map((p) => `
             <div class="list-item-card">
               <strong>${AmbustApp.escapeHtml(p.name)}</strong> (<span translate="no">${AmbustApp.escapeHtml(p.sku)}</span>)
-              <span class="status-badge warn">Sisa Stok: ${p.stock}</span>
+              <span class="status-badge warn">Sisa ${p.stock} unit</span>
+              <button class="text-link-btn" data-update-sku="${AmbustApp.escapeHtml(p.sku)}">Perbarui stok</button>
             </div>
           `)
           .join('');
+        lowEl.querySelectorAll('[data-update-sku]').forEach(button => {
+          button.onclick = () => {
+            switchTab('stock');
+            scanned = false;
+            skuField.value = button.dataset.updateSku;
+            const qty = document.getElementById('stock-new-qty');
+            qty.value = '';
+            qty.focus();
+          };
+        });
       }
     } catch (err) {
       AmbustApp.showToast(err.message, 'error');
@@ -275,7 +347,7 @@ const SellerModule = (() => {
         : orders
             .map((e) => {
               const o = e.order;
-              const canProcess = o.order_status === 'diproses' && o.payment_status === 'paid';
+              const canProcess = o.order_status === 'diproses' && o.payment_status === 'paid' && o.escrow_status === 'held';
               return `
                 <div class="list-item-card">
                   <div class="section-head-row">
@@ -409,6 +481,12 @@ const SellerModule = (() => {
     if (initialized) return;
     initialized = true;
 
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.onclick = () => {
+        switchTab(btn.dataset.quick);
+        if (btn.dataset.quick === 'products') document.getElementById('sp-reset-btn').click();
+      };
+    });
     document.querySelectorAll('[data-seller-tab]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-seller-tab')));
     });
@@ -514,7 +592,8 @@ const SellerModule = (() => {
         async () => {
           try {
             const res = await AmbustAPI.post('/seller/stock/scan', {
-              sku: document.getElementById('stock-sku-input').value.trim(),
+              sku: skuField.value.trim(),
+              scan_method: scanned ? 'qr_camera' : 'manual_sku',
               new_stock: Number(document.getElementById('stock-new-qty').value),
               note: document.getElementById('stock-note').value.trim() || null,
             });

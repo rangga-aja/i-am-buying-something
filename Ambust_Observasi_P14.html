@@ -1,0 +1,66 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ambust • Pencatatan uji tugas</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#102947;font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:28px 16px 70px}h1,h2,p{margin:0 0 12px}h1{font-size:1.9rem;line-height:1.2}h2{font-size:1.17rem}section,details{background:white;border:1px solid #cad5df;border-radius:14px;margin:16px 0;padding:20px}summary{cursor:pointer;font-weight:700}b{color:#0d615c}button,select,input,textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #99acc2;color:inherit;background:white;min-width:0;width:100%}button{cursor:pointer;background:#112f59;color:white;font-weight:650;border:none;width:auto}button:disabled{opacity:.5;cursor:default}button.alt{background:#e7eef7;color:#112f59}button.go{background:#fb892c;color:#111f39}label{display:grid;gap:5px;font-weight:600}label>*{font-weight:400}label.ck{display:flex;align-items:center;margin-top:14px}input[type=checkbox]{width:20px;height:20px;flex:none}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));margin-bottom:14px}#prompt{font-size:1.2rem;font-weight:650;margin:16px 0 4px}small{font-size:14px;display:block;color:#485d75}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #df7426;outline-offset:2px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}#timer{font-size:1.9rem;font-weight:bold;font-variant-numeric:tabular-nums;margin-right:8px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid #d2dce4}th{background:#edf2f6}.scroll{overflow:auto}output{font-weight:bold}li{margin-top:8px}#msg{color:#884100;font-weight:600}#hint{color:#0c605c}#result{display:block}fieldset{border:none;padding:0;margin:0;min-width:0}textarea{height:90px}
+</style></head><body><main>
+<b>AMBUST　/　PERTEMUAN 14</b><h1>Lembar observasi tugas</h1>
+<p>Untuk pengamat. Gunakan satu baris per percobaan. Catatan tersimpan sementara di tab ini. Unduh hasil sebelum menutup atau memuat ulang halaman.</p>
+<details><summary>Persiapan dan cara memandu peserta</summary><ol><li>Ekstrak paket Windows dan buka Mulai Ambust.cmd. Akses http://127.0.0.1:3100. Siapkan akun demo sesuai peran. Admin memakai Kode Admin.cmd. Gunakan data simulasi saja.</li><li>Jelaskan tujuan, data yang dicatat, siapa yang membaca, lama penyimpanan, hak peserta berhenti, dan cara meminta penghapusan. Minta izin terpisah untuk foto dan rekaman. Gunakan kode acak tanpa nama.</li><li>Bacakan hanya kalimat tugas. Mulai saat peserta siap. Minta peserta menjelaskan apa yang dicari dan diharapkan. Jangan menunjukkan lokasi tombol. Catat setiap bantuan.</li><li>Satu kesalahan berarti tindakan keliru yang menghasilkan penolakan atau memerlukan koreksi. Tetapkan aturan ini sebelum sesi. Hentikan waktu saat kriteria tercapai atau peserta berhenti. Catat 0 jika benar-benar tidak ada kesalahan. Jangan isi jika tidak diamati.</li><li>B4 memerlukan resi, P4 memerlukan pesanan, dan A2–A4 memerlukan data yang belum diproses. Siapkan kondisi awal per sesi. Jika prasyarat tidak tersedia, tandai percobaan tidak valid. Ekstrak ulang paket ke folder lain untuk sesi baru setelah menghentikan server sebelumnya.</li></ol></details>
+<section><h2>1. Identitas sesi</h2><fieldset id="session"><div class="grid">
+<label>Kode peserta<input id="person" placeholder="Kode anonim" maxlength="24"></label><label>Peran<select id="role"><option value="B">Pembeli</option><option value="P">Penjual</option><option value="A">Admin</option></select></label>
+<label>Perangkat dan browser<input id="device" placeholder="Perangkat yang dipakai"></label><label>Versi aplikasi<input id="version" placeholder="Versi atau tanggal build"></label></div>
+<div class="grid"><label>Metode<select id="method"><option value="">Pilih metode</option><option>Tatap muka</option><option>Daring dengan moderator</option><option>Observasi mandiri</option></select></label>
+<label>Lokasi atau media<input id="place" placeholder="Ruang atau platform"></label></div>
+<label class="ck"><input type="checkbox" id="consent">Peserta menyetujui pencatatan sesi ini.</label></fieldset></section>
+<section><h2>2. Pelaksanaan tugas</h2><select aria-label="Pilih tugas" id="task"></select>
+<p id="prompt"></p><small id="hint"></small>
+<div class="actions"><output id="timer">00:00.0</output><button class="go" id="start">Mulai tugas</button><button id="stop" disabled>Hentikan</button><button class="alt" id="reset">Batalkan percobaan</button></div>
+<div class="grid"><label>Hasil<select id="success"><option value="">Pilih hasil</option><option>Selesai mandiri</option><option>Selesai dengan bantuan</option><option>Tidak selesai</option><option>Tidak valid</option></select></label>
+<label>Jumlah kesalahan<input id="errors" min="0" type="number" step="1" placeholder="Kosong jika tidak diamati"></label></div>
+<div class="grid"><label>Langkah dan jenis kesalahan<textarea id="mistakes"></textarea></label><label>Bantuan pengamat<textarea id="help"></textarea></label></div>
+<div class="grid"><label>Ucapan peserta / saran<textarea id="voice"></textarea></label><label>Kode bukti berizin atau catatan<textarea id="evidence"></textarea></label></div>
+<button id="save" disabled>Simpan percobaan</button><p id="msg" role="status"></p></section>
+<section><h2>3. Hasil pengamatan</h2><p id="count">Belum ada percobaan tersimpan.</p>
+<div class="actions"><button id="download" disabled>Unduh data JSON</button><button id="csv" class="alt" disabled>Unduh CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Tugas</th><th>Valid</th><th>Selesai</th><th>Mandiri</th><th>Durasi*</th><th>Ada kesalahan**</th></tr></thead><tbody id="stats"></tbody></table></div>
+<small>* Rerata detik pada percobaan selesai, termasuk yang dibantu. Tingkat selesai dan mandiri memakai penyebut seluruh percobaan valid per tugas.<br>** Persentase percobaan dengan sedikitnya satu kesalahan. Jika catatan kesalahan belum lengkap, hasil tidak dihitung. Percobaan tidak valid dikeluarkan dari semua perhitungan.</small>
+<div class="scroll"><table><thead><tr><th>Peserta</th><th>Tugas</th><th>Hasil</th><th>Detik</th><th>Kesalahan</th><th></th></tr></thead><tbody id="log"></tbody></table></div></section>
+</main><script>
+const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),tasks={
+B1:['Masuk ke Ambust sebagai pembeli menggunakan akun demo.','Beranda dengan akun pembeli terbuka.'],
+B2:['Temukan produk elektronik sesuai kisaran harga yang disepakati.','Kategori dan batas harga sesuai instruksi.'],
+B3:['Pilih varian Standar dari Headphone Wireless Aura Pro dan masukkan dua unit ke keranjang.','Produk, varian, dan jumlah benar.'],
+B4:['Buat pesanan contoh lalu temukan resi pesanan yang sudah dikirim.','Bukti pesanan tersedia dan peserta menemukan resi pada data kiriman.'],
+P1:['Masuk sebagai penjual dan periksa kondisi toko.','Ringkasan toko terlihat.'],
+P2:['Tambahkan satu produk contoh, foto, harga, stok, dan metadata pencarian.','Produk tersimpan dengan metadata.'],
+P3:['Cocokkan stok barang AMB-003 dengan jumlah fisik yang diberikan pengamat.','Jumlah akhir dan riwayat sesuai.'],
+P4:['Kirim satu pesanan yang sudah dibayar dengan resi contoh.','Pesanan berubah status dan resi tercatat.'],
+A1:['Masuk sebagai admin dan temukan masalah yang perlu ditinjau.','Faktor kedua diterima dan peringatan dikenali.'],
+A2:['Periksa pengajuan Kriya Deli dan setujui jika sesuai.','Status toko berubah menjadi terverifikasi.'],
+A3:['Tindak lanjuti transaksi simulasi AMB-DEMO-01 yang tertunda.','Status rekonsiliasi diperbarui.'],
+A4:['Periksa selisih stok kamera pada dua kanal dan selaraskan jumlahnya.','Kedua angka sesuai dan kunci terbuka.']};
+let rows=[],start=0,end=0,stamp='',unsaved=false,phase=0;
+function update(){$('prompt').textContent=tasks[val('task')][0];$('hint').textContent='Untuk pengamat • '+tasks[val('task')][1]}
+$('role').onchange=()=>{$('task').replaceChildren(...Object.keys(tasks).filter(x=>x[0]===val('role')).map(k=>new Option(k+' — '+tasks[k][0],k)));update()};
+$('task').onchange=update;$('role').onchange();
+const msg=s=>$('msg').textContent=s,fmt=n=>String(n).padStart(2,'0');
+function tick(){const t=phase===0?0:Math.floor(((end||performance.now())-start)/100);$('timer').textContent=fmt(Math.floor(t/600))+':'+fmt(Math.floor(t/10)%60)+'.'+(t%10)}
+setInterval(()=>{if(phase===1)tick()},100);
+function setPhase(n){phase=n;$('start').disabled=n!==0;$('session').disabled=$('task').disabled=!!n;$('stop').disabled=n!==1;$('save').disabled=n!==2;tick()}
+$('start').onclick=()=>{if(!['person','method','device','version','place'].every(val)||!$('consent').checked)return msg('Lengkapi identitas sesi dan persetujuan peserta.');stamp=new Date().toISOString();start=performance.now();end=0;setPhase(1);msg('Waktu berjalan.')};
+$('stop').onclick=()=>{end=performance.now();setPhase(2);msg('Isi hasil, lalu simpan percobaan.')};
+function reset(){for(const f of ['errors','success','mistakes','help','voice','evidence'])$(f).value='';setPhase(0);msg('')}
+$('reset').onclick=()=>{if(confirm('Batalkan isian percobaan yang belum disimpan?'))reset()};
+$('person').oninput=()=>$('consent').checked=false;
+function tr(parent,items){const r=parent.insertRow();for(let v of items){const c=r.insertCell();if(v instanceof Node)c.appendChild(v);else c.textContent=v??'—'}}
+function render(){
+ $('count').textContent=rows.length+' percobaan tersimpan di tab ini.';$('download').disabled=$('csv').disabled=!rows.length;
+ $('stats').replaceChildren();$('log').replaceChildren();
+ rows.forEach((r,i)=>{let del=document.createElement('button');del.textContent='Hapus';del.className='alt';del.onclick=()=>{if(confirm('Hapus percobaan ini?')){rows.splice(i,1);unsaved=true;render()}};tr($('log'),[r.peserta,r.tugas,r.hasil,r.detik,r.kesalahan,del])});
+ for(const k of Object.keys(tasks)){let a=rows.filter(r=>r.tugas===k&&r.hasil!=='Tidak valid'),n=a.length;if(!n)continue;let done=a.filter(r=>r.hasil.startsWith('Selesai'));let pct=v=>(100*v/n).toFixed(1)+'%';tr($('stats'),[k,n,pct(done.length),pct(a.filter(r=>r.hasil==='Selesai mandiri').length),done.length?(done.reduce((s,x)=>s+x.detik,0)/done.length).toFixed(1)+' dtk':'—',a.every(r=>r.kesalahan!==null)?pct(a.filter(r=>r.kesalahan>0).length):'—'])}
+}
+$('save').onclick=()=>{if(!val('success')||!$('errors').checkValidity())return msg('Pilih hasil dan pastikan kesalahan berupa bilangan bulat nonnegatif.');if(val('success')==='Selesai dengan bantuan'&&!val('help'))return msg('Tuliskan bantuan yang diberikan.');if(+val('errors')>0&&!val('mistakes'))return msg('Catat jenis kesalahannya.');
+ rows.push({peserta:val('person'),peran:$('role').selectedOptions[0].text,perangkat:val('device'),versi:val('version'),metode:val('method'),lokasi:val('place'),izin_catatan:'Ya',tugas:val('task'),mulai_utc:stamp,selesai_utc:new Date(Date.parse(stamp)+Math.round(end-start)).toISOString(),detik:Math.round((end-start)/10)/100,hasil:val('success'),kesalahan:val('errors')===''?null:+val('errors'),catatan:val('mistakes'),bantuan:val('help'),ucapan:val('voice'),bukti:val('evidence')});unsaved=true;render();reset();msg('Tersimpan. Pilih tugas berikutnya atau unduh data.')};
+function saveFile(json){const quote=s=>{s=String(s??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+const data=json?JSON.stringify(rows,null,2):'\uFEFF'+[Object.keys(rows[0]),...rows.map(r=>Object.values(r))].map(l=>l.map(quote).join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([data],{type:json?'application/json':'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='Ambust_observasi_'+Date.now()+(json?'.json':'.csv');a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);unsaved=false}
+$('download').onclick=()=>saveFile(true);$('csv').onclick=()=>saveFile(false);
+window.addEventListener('beforeunload',e=>{if(unsaved||phase){e.preventDefault();e.returnValue=''}})
+</script></body></html>

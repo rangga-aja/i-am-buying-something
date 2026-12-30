@@ -989,6 +989,25 @@ async fn new_ecommerce_features_end_to_end() {
         .unwrap();
     assert_eq!(val_exhausted.status(), StatusCode::CONFLICT);
 
+    let ship_resp = env
+        .app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PATCH")
+                .uri(format!("/api/seller/orders/{}", order_id))
+                .header(header::COOKIE, &seller_cookie)
+                .header("X-CSRF-Token", &seller_csrf)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "action": "ship", "tracking_number": "JNE-99887766" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ship_resp.status(), StatusCode::OK);
+
     // Confirm order -> creates verified product review
     let conf_resp = env
         .app

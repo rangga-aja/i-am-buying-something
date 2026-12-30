@@ -1,0 +1,6 @@
+#auth-login-card .auth-secondary-row,#auth-login-card .auth-row-between,#header-register-btn,.testing .logout-trigger,.testing #back-to-catalog-btn,a[download],#admin-health-kpis {display:none!important}
+.demo-note,.demo-free{background:#e8f6f2;color:#065d4b;padding:12px 15px;border-radius:10px;font-size:14px;font-weight:600;margin-bottom:14px}
+.demo-free{text-align:center;margin:0;border-radius:0}
+.demo-free a{color:#0f265c;text-decoration:underline}
+#sample{width:100%;margin-bottom:8px}
+@media(max-width:640px){input,textarea,select{font-size:16px!important}}

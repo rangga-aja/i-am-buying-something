@@ -23,9 +23,15 @@ use crate::{
 };
 
 const SESSION_TTL_SECS: i64 = 60 * 60 * 24 * 7; // 7 days
+mod access;
+pub use access::{account_command, new_secret};
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/options", get(access::options))
+        .route("/google", get(access::google_start))
+        .route("/google/callback", get(access::google_callback))
+        .route("/reset", post(access::reset))
         .route("/csrf", get(issue_csrf_token))
         .route("/login", post(login))
         .route("/register", post(register))
@@ -36,6 +42,7 @@ pub fn router() -> Router<AppState> {
 
 #[derive(Deserialize)]
 pub struct LoginReq {
+    pub otp: Option<String>,
     pub email: String,
     pub password: String,
     #[serde(default = "default_remember")]
@@ -196,6 +203,10 @@ async fn login(
             StatusCode::UNAUTHORIZED,
             "Email atau kata sandi salah.",
         ));
+    }
+
+    if user.role == "admin" {
+        access::check_otp(&state, &user, req.otp.as_deref()).await?;
     }
 
     write_audit_log(

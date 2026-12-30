@@ -60,7 +60,7 @@ async fn list_products(
                 p.description, p.specs_json, p.images_json, p.meta_title, p.slug, p.seo_keywords, p.status, p.created_at
          FROM products p
          JOIN shops s ON s.id = p.shop_id
-         WHERE p.status = 'active' AND s.verification_status = 'verified'",
+         WHERE p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)",
     )
     .fetch_all(&state.pool)
     .await
@@ -115,7 +115,7 @@ async fn list_products(
     }
 
     let cities: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT s.city FROM shops s JOIN products p ON p.shop_id = s.id WHERE p.status = 'active' AND s.verification_status = 'verified' ORDER BY s.city",
+        "SELECT DISTINCT s.city FROM shops s JOIN products p ON p.shop_id = s.id WHERE p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1) ORDER BY s.city",
     )
     .fetch_all(&state.pool)
     .await
@@ -132,7 +132,7 @@ async fn product_suggestions(State(state): State<AppState>) -> ApiResult<Value> 
     let popular_names: Vec<String> = sqlx::query_scalar(
         "SELECT p.name FROM products p
          JOIN shops s ON s.id = p.shop_id
-         WHERE p.status = 'active' AND s.verification_status = 'verified'
+         WHERE p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
          ORDER BY p.sold_count DESC, p.created_at DESC
          LIMIT 6",
     )
@@ -143,7 +143,7 @@ async fn product_suggestions(State(state): State<AppState>) -> ApiResult<Value> 
     let categories: Vec<String> = sqlx::query_scalar(
         "SELECT DISTINCT p.category FROM products p
          JOIN shops s ON s.id = p.shop_id
-         WHERE p.status = 'active' AND s.verification_status = 'verified'
+         WHERE p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
          ORDER BY p.category",
     )
     .fetch_all(&state.pool)
@@ -166,7 +166,7 @@ async fn get_product_detail(
                 p.description, p.specs_json, p.images_json, p.meta_title, p.slug, p.seo_keywords, p.status, p.created_at
          FROM products p
          JOIN shops s ON s.id = p.shop_id
-         WHERE (p.id = ?1 OR p.slug = ?1) AND p.status = 'active' AND s.verification_status = 'verified'",
+         WHERE (p.id = ?1 OR p.slug = ?1) AND p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)",
     )
     .bind(&id)
     .fetch_optional(&state.pool)
@@ -223,7 +223,7 @@ async fn get_public_shop(
     Path(shop_id): Path<String>,
 ) -> ApiResult<Value> {
     let shop: Option<ShopRow> =
-        sqlx::query_as("SELECT * FROM shops WHERE id = ?1 AND verification_status = 'verified'")
+        sqlx::query_as("SELECT * FROM shops WHERE id = ?1 AND verification_status = 'verified' AND owner_id IN (SELECT id FROM users WHERE is_active=1)")
             .bind(&shop_id)
             .fetch_optional(&state.pool)
             .await
@@ -289,7 +289,7 @@ async fn list_wishlist(State(state): State<AppState>, headers: HeaderMap) -> Api
          FROM wishlists w
          JOIN products p ON p.id = w.product_id
          JOIN shops s ON s.id = p.shop_id
-         WHERE w.user_id = ?1 AND p.status = 'active' AND s.verification_status = 'verified'
+         WHERE w.user_id = ?1 AND p.status = 'active' AND s.verification_status = 'verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
          ORDER BY w.created_at DESC",
     )
     .bind(&session.user_id)
@@ -527,7 +527,8 @@ async fn validate_voucher(
                 p.name AS product_name, p.shop_id, s.name AS shop_name, s.city AS shop_city,
                 (p.price + COALESCE(v.price_delta, 0)) AS unit_price,
                 CASE WHEN v.id IS NOT NULL THEN MIN(p.stock, v.stock) ELSE p.stock END AS available_stock,
-                p.is_locked_oversell, p.status AS product_status,
+                p.is_locked_oversell, CASE WHEN s.verification_status='verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
+                     THEN p.status ELSE 'unavailable' END AS product_status,
                 p.images_json AS image_url,
                 v.character_option, v.side_option
          FROM cart_items c
@@ -570,12 +571,17 @@ async fn validate_voucher(
         ));
     }
 
+    // Checkout applies a platform voucher to the largest shop invoice.
+    let mut invoices = std::collections::HashMap::new();
+    for item in &cart_items {
+        *invoices.entry(&item.shop_id).or_insert(0_i64) += item.unit_price * item.quantity;
+    }
     let discount_amount = compute_voucher_discount(
         &v.discount_type,
         v.discount_value,
         v.max_discount,
         applicable_subtotal,
-    );
+    ).min(invoices.into_values().max().unwrap_or(applicable_subtotal));
 
     Ok(Json(json!({
         "valid": true,
@@ -597,7 +603,8 @@ async fn fetch_cart_response(
                 p.name AS product_name, p.shop_id, s.name AS shop_name, s.city AS shop_city,
                 (p.price + COALESCE(v.price_delta, 0)) AS unit_price,
                 CASE WHEN v.id IS NOT NULL THEN MIN(p.stock, v.stock) ELSE p.stock END AS available_stock,
-                p.is_locked_oversell, p.status AS product_status,
+                p.is_locked_oversell, CASE WHEN s.verification_status='verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
+                     THEN p.status ELSE 'unavailable' END AS product_status,
                 p.images_json AS image_url,
                 v.character_option, v.side_option
          FROM cart_items c
@@ -685,7 +692,7 @@ async fn add_to_cart(
     };
 
     let shop_status: String =
-        sqlx::query_scalar("SELECT verification_status FROM shops WHERE id = ?1")
+        sqlx::query_scalar("SELECT verification_status FROM shops WHERE id = ?1 AND owner_id IN (SELECT id FROM users WHERE is_active=1)")
             .bind(&product.shop_id)
             .fetch_one(&state.pool)
             .await
@@ -737,6 +744,14 @@ async fn add_to_cart(
         }
     }
 
+    if variant_count == 0 && req.variant_id.is_some() {
+        return Err(err_resp(StatusCode::BAD_REQUEST, "Produk ini tidak memiliki varian."));
+    }
+    let in_cart: i64=sqlx::query_scalar("SELECT COALESCE(SUM(quantity),0) FROM cart_items WHERE user_id=? AND product_id=?")
+        .bind(&session.user_id).bind(&product.id).fetch_one(&state.pool).await.map_err(internal_err)?;
+    if req.quantity > product.stock - in_cart {
+        return Err(err_resp(StatusCode::CONFLICT, "Jumlah semua varian melebihi stok produk."));
+    }
     if available_stock <= 0 {
         return Err(err_resp(StatusCode::CONFLICT, "Stok produk ini telah habis."));
     }
@@ -844,7 +859,9 @@ async fn update_cart_item(
         .await
         .map_err(internal_err)?;
 
-    let mut available = product.stock;
+    let other_qty: i64=sqlx::query_scalar("SELECT COALESCE(SUM(quantity),0) FROM cart_items WHERE user_id=? AND product_id=? AND id<>?")
+        .bind(&session.user_id).bind(&product.id).bind(&item_id).fetch_one(&state.pool).await.map_err(internal_err)?;
+    let mut available = (product.stock - other_qty).max(0);
     if let Some(ref vid) = variant_id {
         let v_stock: Option<i64> =
             sqlx::query_scalar("SELECT stock FROM product_variants WHERE id = ?1")
@@ -915,7 +932,13 @@ async fn checkout(
             "Mohon isi alamat pengiriman lengkap.",
         ));
     }
-    if req.courier.trim().is_empty() || req.shipping_cost < 0 {
+    let per_shop_ship = match req.courier.trim() {
+        "JNE Reguler (2-3 Hari)" | "JNE Reguler" => 15000,
+        "SiCepat Express (1-2 Hari)" => 22000,
+        "Pengiriman Hemat (3-5 Hari)" => 9000,
+        _ => -1,
+    };
+    if per_shop_ship < 0 || req.shipping_cost != per_shop_ship {
         return Err(err_resp(
             StatusCode::BAD_REQUEST,
             "Pilihan ekspedisi dan ongkos kirim tidak valid.",
@@ -935,7 +958,8 @@ async fn checkout(
                 p.name AS product_name, p.shop_id, s.name AS shop_name, s.city AS shop_city,
                 (p.price + COALESCE(v.price_delta, 0)) AS unit_price,
                 CASE WHEN v.id IS NOT NULL THEN MIN(p.stock, v.stock) ELSE p.stock END AS available_stock,
-                p.is_locked_oversell, p.status AS product_status,
+                p.is_locked_oversell, CASE WHEN s.verification_status='verified' AND s.owner_id IN (SELECT id FROM users WHERE is_active=1)
+                     THEN p.status ELSE 'unavailable' END AS product_status,
                 p.images_json AS image_url,
                 v.character_option, v.side_option
          FROM cart_items c
@@ -1082,7 +1106,6 @@ async fn checkout(
 
     let mut created_orders = Vec::new();
     let mut notify_shops: Vec<(String, String, i64)> = Vec::new();
-    let per_shop_ship = req.shipping_cost.max(0);
 
     for (shop_id, items) in shop_groups {
         let subtotal: i64 = items.iter().map(|i| i.unit_price * i.quantity).sum();
@@ -1313,10 +1336,10 @@ async fn confirm_order(
         None => return Err(err_resp(StatusCode::NOT_FOUND, "Pesanan tidak ditemukan.")),
     };
 
-    if order.payment_status != "paid" {
+    if order.payment_status != "paid" || order.order_status != "dikirim" || order.escrow_status != "held" {
         return Err(err_resp(
             StatusCode::BAD_REQUEST,
-            "Hanya pesanan terbayar yang dapat dikonfirmasi selesai.",
+            "Pesanan harus sudah dibayar, dikirim, dan tidak sedang dalam sengketa.",
         ));
     }
 
@@ -1327,8 +1350,8 @@ async fn confirm_order(
         req.review.trim().to_string()
     };
     let now_str = Utc::now().to_rfc3339();
-    sqlx::query(
-        "UPDATE orders SET order_status = 'selesai', escrow_status = 'released', buyer_rating = ?1, buyer_review = ?2, updated_at = ?3 WHERE id = ?4",
+    let updated = sqlx::query(
+        "UPDATE orders SET order_status = 'selesai', escrow_status = 'released', buyer_rating = ?1, buyer_review = ?2, updated_at = ?3 WHERE id = ?4 AND order_status='dikirim' AND escrow_status='held'",
     )
     .bind(rating)
     .bind(&review_text)
@@ -1338,6 +1361,9 @@ async fn confirm_order(
     .await
     .map_err(internal_err)?;
 
+    if updated.rows_affected() != 1 {
+        return Err(err_resp(StatusCode::CONFLICT, "Status pesanan telah berubah."));
+    }
     let product_ids: Vec<String> =
         sqlx::query_scalar("SELECT DISTINCT product_id FROM order_items WHERE order_id = ?1")
             .bind(&order.id)

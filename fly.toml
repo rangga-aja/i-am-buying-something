@@ -1,0 +1,37 @@
+# Konfigurasi Fly.io untuk Ambust Marketplace
+# Ganti `app` dengan nama unik milik Anda (atau jalankan `fly apps create <nama-unik>`).
+app = "ambust-marketplace"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "3000"
+  DATABASE_URL = "sqlite:/data/ambust.db"
+  UPLOAD_DIR = "/data/uploads"
+
+[mounts]
+  source = "ambust_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

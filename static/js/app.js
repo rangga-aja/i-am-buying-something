@@ -78,12 +78,12 @@ const AmbustApp = (() => {
     text.textContent = message;
 
     toast.append(icon, text);
-    container.appendChild(toast);
+    container.replaceChildren(toast);
 
     setTimeout(() => {
       toast.classList.add('toast-leaving');
       setTimeout(() => toast.remove(), 200);
-    }, 3800);
+    }, 2700);
   }
 
   function openDialog({
@@ -201,7 +201,7 @@ const AmbustApp = (() => {
   }
 
   function showAuthCard(cardId) {
-    ['auth-login-card', 'auth-register-card', 'auth-changepw-card'].forEach((id) => {
+    ['auth-login-card', 'auth-register-card', 'auth-reset-card', 'auth-changepw-card'].forEach((id) => {
       document.getElementById(id).classList.toggle('hidden', id !== cardId);
     });
   }
@@ -209,6 +209,8 @@ const AmbustApp = (() => {
   function showAuthView(cardId = 'auth-login-card') {
     document.getElementById('auth-view').classList.remove('hidden');
     document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('back-to-catalog-btn').classList.toggle('hidden', Boolean(currentUser));
+    window.scrollTo(0, 0);
     showAuthCard(cardId);
   }
 
@@ -255,6 +257,7 @@ const AmbustApp = (() => {
 
   function enterPublicCatalog() {
     currentUser = null;
+    document.body.dataset.role = 'guest';
     document.getElementById('auth-view').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
 
@@ -279,6 +282,8 @@ const AmbustApp = (() => {
 
   function enterRoleWorkspace(user) {
     currentUser = user;
+    document.body.dataset.role = user.role;
+    document.getElementById('footer-help-btn').textContent = user.role === 'seller' ? 'Pesanan dan retur' : user.role === 'admin' ? 'Chat pembeli' : 'Pusat Bantuan';
     document.getElementById('auth-view').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
 
@@ -323,6 +328,11 @@ const AmbustApp = (() => {
   function handleAuthSuccess(res) {
     if (res.csrf_token) AmbustAPI.setCsrfToken(res.csrf_token);
     showToast(`Selamat datang, ${res.user.name}!`, 'success');
+    document.getElementById('login-form').reset();
+    document.getElementById('login-global-err').classList.add('hidden');
+    document.getElementById('register-form').reset();
+    document.getElementById('reg-role').dispatchEvent(new Event('change'));
+    document.getElementById('otp-group').classList.add('hidden');
     enterRoleWorkspace(res.user);
   }
 
@@ -338,6 +348,50 @@ const AmbustApp = (() => {
   }
 
   function bindAuthEvents() {
+    const menu = document.getElementById('role-menu');
+    menu.onclick = () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', e => {
+      if (!menu.contains(e.target)) menu.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        menu.setAttribute('aria-expanded', 'false');
+        document.getElementById('account-dropdown').classList.add('hidden');
+        document.getElementById('notif-dropdown').classList.add('hidden');
+      }
+    });
+    document.getElementById('brand-home-link').onclick = e => {
+      if (currentUser?.role === 'seller' || currentUser?.role === 'admin') {
+        e.preventDefault();
+        if (currentUser.role === 'seller') SellerModule.switchTab('dashboard');
+        else AdminModule.switchTab('health');
+      }
+    };
+    const otp = document.getElementById('login-otp');
+    const otpGroup = document.getElementById('otp-group');
+    document.getElementById('header-register-btn').onclick = () => showAuthView('auth-register-card');
+    document.getElementById('forgot-btn').onclick = () => showAuthCard('auth-reset-card');
+    document.getElementById('reset-cancel').onclick = () => showAuthCard('auth-login-card');
+    document.getElementById('reset-form').onsubmit = async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const error = document.getElementById('reset-error');
+      error.textContent = '';
+      await withSubmitBusy(form.querySelector('button'), 'Menyimpan…', async () => {
+        try {
+          const res = await AmbustAPI.post('/auth/reset', {
+            code: document.getElementById('reset-code').value,
+            password: document.getElementById('reset-password').value,
+          });
+          form.reset();
+          showAuthCard('auth-login-card');
+          showToast(res.message);
+        } catch (err) {
+          error.textContent = err.message;
+          return false;
+        }
+      });
+    };
     const loginForm = document.getElementById('login-form');
     const emailInput = document.getElementById('login-email');
     const pwInput = document.getElementById('login-password');
@@ -358,14 +412,29 @@ const AmbustApp = (() => {
       const isPw = pwInput.type === 'password';
       pwInput.type = isPw ? 'text' : 'password';
       e.currentTarget.textContent = isPw ? 'Sembunyikan' : 'Lihat';
+      e.currentTarget.setAttribute('aria-label', e.currentTarget.textContent + ' kata sandi');
     });
 
+    const emailOk = document.getElementById('login-email-ok');
+    const validEmail = () => emailInput.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim());
+    function showEmailFormat(ok) {
+      emailInput.classList.toggle('input-success', ok);
+      emailOk.textContent = ok ? 'Format email sesuai.' : '';
+    }
+    emailInput.addEventListener('blur', () => {
+      showEmailFormat(!emailInput.classList.contains('input-error') && validEmail());
+    });
     emailInput.addEventListener('input', () => {
+      showEmailFormat(false);
+      emailInput.removeAttribute('aria-invalid');
+      otpGroup.classList.add('hidden');
+      otp.value = '';
       emailInput.classList.remove('input-error');
       emailErr.classList.add('hidden');
       globalErr.classList.add('hidden');
     });
     pwInput.addEventListener('input', () => {
+      pwInput.removeAttribute('aria-invalid');
       pwInput.classList.remove('input-error');
       pwErr.classList.add('hidden');
       globalErr.classList.add('hidden');
@@ -377,13 +446,16 @@ const AmbustApp = (() => {
       const email = emailInput.value.trim();
       const pw = pwInput.value;
 
-      if (!email || !email.includes('@')) {
+      if (!validEmail()) {
+        showEmailFormat(false);
+        emailInput.setAttribute('aria-invalid', 'true');
         emailInput.classList.add('input-error');
         emailErr.textContent = 'Masukkan alamat email yang valid (contoh: nama@domain.com).';
         emailErr.classList.remove('hidden');
         firstInvalid = emailInput;
       }
       if (!pw || pw.length < 8) {
+        pwInput.setAttribute('aria-invalid', 'true');
         pwInput.classList.add('input-error');
         pwErr.textContent = 'Kata sandi minimal 8 karakter.';
         pwErr.classList.remove('hidden');
@@ -402,11 +474,19 @@ const AmbustApp = (() => {
             email,
             password: pw,
             remember_me: remember,
+            otp: otp.value.trim(),
           });
           handleAuthSuccess(res);
         } catch (err) {
-          emailInput.classList.add('input-error');
-          pwInput.classList.add('input-error');
+          if (err.data?.otp_required) {
+            otpGroup.classList.remove('hidden');
+            globalErr.textContent = err.message;
+            globalErr.classList.remove('hidden');
+            otp.select();
+            otp.focus();
+            return false;
+          }
+          showEmailFormat(false);
           globalErr.textContent = err.message || 'Email atau kata sandi salah.';
           globalErr.classList.remove('hidden');
           emailInput.focus();
@@ -418,7 +498,12 @@ const AmbustApp = (() => {
     document.getElementById('goto-register-btn').addEventListener('click', () => showAuthCard('auth-register-card'));
     document.getElementById('back-to-login-from-reg').addEventListener('click', () => showAuthCard('auth-login-card'));
     document.getElementById('reg-role').addEventListener('change', (e) => {
-      document.getElementById('reg-seller-fields').classList.toggle('hidden', e.target.value !== 'seller');
+      const seller = e.target.value === 'seller';
+      document.getElementById('reg-seller-fields').classList.toggle('hidden', !seller);
+      document.querySelectorAll('#reg-seller-fields input').forEach(input => {
+        input.disabled = !seller;
+        input.required = seller;
+      });
     });
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
@@ -483,10 +568,12 @@ const AmbustApp = (() => {
         await withSubmitBusy(btn, 'Keluar…', async () => {
           try {
             await AmbustAPI.post('/auth/logout', {});
-          } catch (_) {}
+          } catch (err) {
+            showToast(err.message, 'error');
+            return false;
+          }
           AmbustAPI.clearCsrf();
-          showToast('Anda telah keluar dari Ambust.', 'info');
-          enterPublicCatalog();
+          window.location.replace('/');
         });
       });
     });
@@ -533,16 +620,48 @@ const AmbustApp = (() => {
     }
 
     document.getElementById('footer-help-btn').addEventListener('click', () => {
-      if (currentUser && currentUser.role === 'buyer') {
-        BuyerModule.switchTab('help');
-      } else {
-        requireAuthForAction('Masuk sebagai Pembeli untuk mengakses Pusat Bantuan & Pengajuan Retur.');
-      }
+      if (!currentUser || currentUser.role === 'buyer') BuyerModule.switchTab('help');
+      else if (currentUser.role === 'admin') document.getElementById('admin-chat-btn').click();
+      else SellerModule.switchTab('orders');
     });
   }
 
   async function bootstrap() {
     bindAuthEvents();
+    AmbustAPI.get('/auth/options').then(({ google, demo, promo }) => {
+      document.getElementById('google-link').classList.toggle('hidden', !google);
+      document.getElementById('demo-flag').classList.toggle('hidden', !demo);
+      document.getElementById('demo-info').classList.toggle('hidden', !demo);
+      if (demo) {
+        document.querySelectorAll('[data-demo]').forEach(btn => {
+          btn.onclick = () => {
+            const email = document.getElementById('login-email');
+            email.value = btn.dataset.demo + '@ambust.test';
+            email.dispatchEvent(new Event('input'));
+            document.getElementById('login-password').value = 'AmbustDemo26';
+              document.getElementById('login-password').dispatchEvent(new Event('input'));
+            document.getElementById('login-submit-btn').focus();
+          };
+        });
+      }
+      if (!demo) {
+        document.getElementById('hero-title').innerHTML = 'Pilihan <em>UMKM</em>';
+        document.getElementById('hero-description').textContent = 'Belanja dari toko lokal terverifikasi.';
+        document.getElementById('hero-cta').onclick = () => document.querySelector('.category-bar-section').scrollIntoView();
+      }
+      if (promo) {
+        document.getElementById('hero-kicker').textContent = 'PROMO ELEKTRONIK';
+        document.getElementById('hero-title').innerHTML = 'Diskon hingga <em>50%</em>';
+        document.getElementById('hero-description').innerHTML = 'Pakai kode <b>AMBUST50</b> untuk hemat hingga Rp 100.000.';
+        document.getElementById('co-voucher-code').placeholder = 'Coba AMBUST50';
+      }
+    }).catch(() => {});
+    if (new URLSearchParams(location.search).get('auth') === 'google_error') {
+      history.replaceState(null, '', '/');
+      showAuthView();
+      showToast('Google belum berhasil terhubung. Jika sudah punya akun, masuk dengan kata sandi.', 'error');
+      return;
+    }
     try {
       const user = await AmbustAPI.get('/auth/me');
       if (user.csrf_token) AmbustAPI.setCsrfToken(user.csrf_token);

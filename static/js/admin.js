@@ -2,7 +2,15 @@
 const AdminModule = (() => {
   let initialized = false;
 
+  function labelRows(wrap) {
+    const titles = [...wrap.querySelectorAll('thead th')].map(th => th.textContent);
+    wrap.querySelectorAll('tbody tr').forEach(row => {
+      [...row.cells].forEach((cell, i) => cell.dataset.label = titles[i]);
+    });
+  }
+
   function switchTab(tabName) {
+    window.scrollTo(0, 0);
     ['health', 'moderation', 'payments', 'stock'].forEach((t) => {
       document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tabName);
     });
@@ -20,21 +28,38 @@ const AdminModule = (() => {
       const data = await AmbustAPI.get('/admin/health');
       document.getElementById('admin-health-kpis').innerHTML = `
         <div class="kpi-card">
-          <div class="kpi-label">Status Peladen &amp; DB</div>
+          <div class="kpi-label">Koneksi basis data</div>
           <div class="kpi-val-sm">${AmbustApp.escapeHtml(data.db_status)}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Uptime Peladen</div>
+          <div class="kpi-label">Waktu aktif server</div>
           <div class="kpi-val">${data.uptime_seconds} dtk</div>
           <div class="muted-text">Total API: ${data.total_requests} req</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Rata-rata Latency API (Axum)</div>
+          <div class="kpi-label">Waktu respons rata-rata</div>
           <div class="kpi-val">${data.avg_latency_ms} ms</div>
-          <div class="muted-text">Error server 5xx: ${data.error_count}</div>
+          <div class="muted-text">Galat server (5xx) ${data.error_count}</div>
         </div>
       `;
 
+      const queue = document.getElementById('admin-queue');
+      queue.replaceChildren();
+      for (const [key, title, tab] of [
+        ['shops', 'Pengajuan toko', 'moderation'],
+        ['payments', 'Transaksi bermasalah', 'payments'],
+        ['stock', 'Selisih stok', 'stock'],
+        ['chat', 'Chat belum dibalas', 'chat'],
+      ]) {
+        const button = document.createElement('button');
+        button.className = 'btn-outline';
+        const count = document.createElement('span');
+        count.className = 'status-badge ' + (data.queue[key] ? 'warn' : 'ok');
+        count.textContent = data.queue[key];
+        button.append(title, count);
+        button.onclick = () => tab === 'chat' ? document.getElementById('admin-chat-btn').click() : switchTab(tab);
+        queue.append(button);
+      }
       const logsEl = document.getElementById('admin-security-logs');
       const logs = data.security_logs || [];
       logsEl.innerHTML = logs.length === 0
@@ -60,6 +85,31 @@ const AdminModule = (() => {
     try {
       const data = await AmbustAPI.get('/admin/moderation');
 
+      const users = document.getElementById('admin-users');
+      users.replaceChildren();
+      for (const user of data.users) {
+        const row = document.createElement('div');
+        row.className = 'user-row';
+        const button = document.createElement('button');
+        button.className = user.active ? 'btn-danger-outline' : 'btn-outline';
+        button.textContent = user.active ? 'Tangguhkan' : 'Aktifkan';
+        button.onclick = async () => {
+          if (!await AmbustApp.openDialog({
+            title: button.textContent + ' akses ' + user.name + '?',
+            message: user.active ? 'Semua sesi akun ini akan ditutup dan produk tokonya disembunyikan.' : 'Pengguna dapat kembali masuk.',
+            confirmLabel: button.textContent,
+          })) return;
+          await AmbustApp.withSubmitBusy(button, 'Memproses…', async () => {
+            try {
+              const res = await AmbustAPI.patch('/admin/users/' + encodeURIComponent(user.id), { active: !user.active });
+              AmbustApp.showToast(res.message);
+              loadModeration();
+            } catch (err) { AmbustApp.showToast(err.message, 'error'); return false; }
+          });
+        };
+        row.append(user.name + (user.role === 'buyer' ? ' · Pembeli' : ' · Penjual'), button);
+        users.append(row);
+      }
       const shopsEl = document.getElementById('admin-shops-queue');
       const shops = data.shops || [];
       shopsEl.innerHTML = shops.length === 0
@@ -252,7 +302,7 @@ const AdminModule = (() => {
                   <td>${w.retry_count}</td>
                   <td>
                     <div class="btn-row">
-                      <button type="button" class="btn-cta admin-reconcile-btn" data-id="${w.id}" data-act="retry_reconcile">Rekonsiliasi Manual &amp; Retry</button>
+                      <button type="button" class="btn-cta admin-reconcile-btn" data-id="${w.id}" data-act="retry_reconcile" ${['failed', 'timeout'].includes(w.status) ? '' : 'disabled'}>Rekonsiliasi</button>
                       <button type="button" class="btn-outline admin-reconcile-btn" data-id="${w.id}" data-act="hold_escrow">Tahan Escrow</button>
                       <button type="button" class="btn-danger-outline admin-reconcile-btn" data-id="${w.id}" data-act="cancel_fraud">Batalkan Duplikat/Fraud</button>
                     </div>
@@ -264,6 +314,7 @@ const AdminModule = (() => {
         </table>
       `;
 
+      labelRows(wrap);
       wrap.querySelectorAll('.admin-reconcile-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await AmbustApp.withSubmitBusy(btn, 'Memproses…', async () => {
@@ -368,9 +419,9 @@ const AdminModule = (() => {
                       <td>
                         <div class="btn-row">
                           <button type="button" class="btn-outline admin-lock-btn" data-id="${p.id}">
-                            ${p.is_locked_oversell === 1 ? 'Buka Kunci' : 'Kunci Item Sementara (Prevent Overselling)'}
+                            ${p.is_locked_oversell === 1 ? 'Buka Kunci' : 'Kunci stok'}
                           </button>
-                          <button type="button" class="btn-cta admin-sync-btn" data-id="${p.id}">Sinkronisasi Stok Terpusat</button>
+                          <button type="button" class="btn-cta admin-sync-btn" data-id="${p.id}">Samakan stok</button>
                         </div>
                       </td>
                     </tr>
@@ -381,6 +432,7 @@ const AdminModule = (() => {
           </table>
         `;
 
+      labelRows(wrap);
       wrap.querySelectorAll('.admin-lock-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await AmbustApp.withSubmitBusy(btn, 'Memproses…', async () => {

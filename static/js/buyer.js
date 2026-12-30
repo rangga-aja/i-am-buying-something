@@ -1,6 +1,11 @@
 // Buyer & Public Catalog Workspace
 const BuyerModule = (() => {
   let initialized = false;
+  let requestNumber = 0;
+  let orderTimer;
+  let previousOrders = '';
+  let previousFocus;
+  const heart = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>';
   let isAuthenticatedBuyer = false;
   let currentCategory = 'For You';
   let currentQuery = '';
@@ -63,7 +68,9 @@ const BuyerModule = (() => {
   }
 
   function switchTab(tabName) {
-    if (tabName !== 'home' && !AmbustApp.requireAuthForAction()) return;
+    if (!['home', 'help'].includes(tabName) && !AmbustApp.requireAuthForAction()) return;
+    clearInterval(orderTimer);
+    window.scrollTo(0, 0);
     ['home', 'wishlist', 'cart', 'orders', 'help'].forEach((t) => {
       document.getElementById(`buyer-tab-${t}`).classList.toggle('hidden', t !== tabName);
     });
@@ -77,8 +84,16 @@ const BuyerModule = (() => {
       loadCart();
       loadAddresses();
     }
-    if (tabName === 'orders') loadOrders();
-    if (tabName === 'help') loadHelpData();
+    if (tabName === 'orders') {
+      loadOrders();
+      orderTimer = setInterval(() => {
+        if (!document.hidden && !document.querySelector('dialog[open], #app-shell.hidden')) loadOrders();
+      }, 15000);
+    }
+    if (tabName === 'help') {
+      document.getElementById('buyer-returns').classList.toggle('hidden', !isAuthenticatedBuyer);
+      if (isAuthenticatedBuyer) loadHelpData();
+    }
   }
 
   async function loadWishlist() {
@@ -89,6 +104,11 @@ const BuyerModule = (() => {
     try {
       const data = await AmbustAPI.get('/wishlist');
       wishlistIds = new Set(data.product_ids || []);
+      document.querySelectorAll('.card-wish-btn').forEach(btn => {
+        const active = wishlistIds.has(btn.dataset.id);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
       const listEl = document.getElementById('buyer-wishlist-list');
       if (listEl) {
         const items = data.items || [];
@@ -150,7 +170,7 @@ const BuyerModule = (() => {
         const active = wishlistIds.has(productId);
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', String(active));
-        b.textContent = active ? '♥ Favorit' : '♡ Favorit';
+        b.innerHTML = heart;
       });
       if (btnEl) AmbustApp.triggerPop(btnEl);
     }
@@ -241,7 +261,7 @@ const BuyerModule = (() => {
             .map((p) => {
               let imgs = [];
               try { imgs = JSON.parse(p.images_json); } catch {}
-              const thumb = imgs[0] || '';
+              const thumb = imgs[0] || '/ambust.jpeg';
               return `
                 <article class="product-card">
                   <div class="product-card-img-wrap">
@@ -274,6 +294,7 @@ const BuyerModule = (() => {
     const next = String(total || 0);
     const changed = badge.textContent !== next;
     badge.textContent = next;
+    badge.closest('button').setAttribute('aria-label', 'Keranjang, ' + next + ' barang');
     if (animate && changed) AmbustApp.triggerPop(badge);
   }
 
@@ -293,7 +314,19 @@ const BuyerModule = (() => {
     }
   }
 
+  function cartKey() {
+    return JSON.stringify(cartData.items.map(i => [i.id, i.quantity, i.unit_price]));
+  }
+
+  function clearVoucher() {
+    appliedVoucher = null;
+    document.getElementById('co-voucher-feedback').classList.add('hidden');
+    updateCheckoutTotals();
+  }
+
   function renderCartView() {
+    if (appliedVoucher && cartKey() !== appliedVoucher.key) clearVoucher();
+    document.getElementById('checkout-submit-btn').disabled = !cartData.items.length;
     const listEl = document.getElementById('cart-items-list');
     if (!listEl) return;
 
@@ -409,7 +442,9 @@ const BuyerModule = (() => {
   function updateCheckoutTotals() {
     const courierSel = document.getElementById('co-courier');
     const parts = (courierSel?.value || 'JNE Reguler|15000').split('|');
-    const shipCost = Number(parts[1] || 15000);
+    const shopCount = new Set(cartData.items.map(i => i.shop_id)).size;
+    const shipCost = Number(parts[1]) * shopCount;
+    document.getElementById('co-ship-label').textContent = 'Ongkos kirim (' + shopCount + ' toko)';
     const subtotal = Number(cartData.subtotal || 0);
     const discount = subtotal > 0 && appliedVoucher ? Math.min(subtotal, Number(appliedVoucher.discount_amount || 0)) : 0;
     const discRow = document.getElementById('co-discount-row');
@@ -417,12 +452,18 @@ const BuyerModule = (() => {
     const discEl = document.getElementById('co-discount');
     if (discEl) discEl.textContent = `− ${AmbustApp.formatRupiah(discount)}`;
     document.getElementById('co-subtotal').textContent = AmbustApp.formatRupiah(subtotal);
-    document.getElementById('co-shipping').textContent = AmbustApp.formatRupiah(subtotal > 0 ? shipCost : 0);
-    document.getElementById('co-total').textContent = AmbustApp.formatRupiah(subtotal > 0 ? Math.max(0, subtotal - discount) + shipCost : 0);
+    document.getElementById('co-shipping').textContent = AmbustApp.formatRupiah(shipCost);
+    document.getElementById('co-total').textContent = AmbustApp.formatRupiah(Math.max(0, subtotal - discount) + shipCost);
   }
 
   async function loadProducts() {
+    const request = ++requestNumber;
     syncUrlParams();
+    document.querySelectorAll('.cat-tab').forEach(button => {
+      const selected = currentCategory === button.dataset.cat;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
     const params = new URLSearchParams();
     if (currentQuery) params.set('q', currentQuery);
     if (currentCategory && currentCategory !== 'For You') params.set('category', currentCategory);
@@ -441,6 +482,10 @@ const BuyerModule = (() => {
 
     try {
       const data = await AmbustAPI.get(`/products?${params.toString()}`);
+      if (request !== requestNumber) return;
+      const filtering = Boolean(minP || maxP || minR || city);
+      document.querySelector('.hero-section').classList.toggle('hidden', Boolean(currentQuery || filtering || currentCategory !== 'For You'));
+      document.getElementById('filter-toggle').classList.toggle('filtered', filtering);
       const citySel = document.getElementById('filter-city');
       const prevCity = citySel.value;
       citySel.innerHTML = '<option value="">Semua Kota</option>' +
@@ -450,10 +495,10 @@ const BuyerModule = (() => {
       const heading = currentQuery
         ? `Hasil Pencarian: "${currentQuery}"`
         : currentCategory === 'For You'
-          ? 'Katalog Produk'
+          ? 'Rekomendasi untukmu'
           : `Kategori ${currentCategory}`;
       document.getElementById('catalog-heading').textContent = heading;
-      document.getElementById('catalog-count').textContent = `${data.total} produk ditemukan`;
+      document.getElementById('catalog-count').textContent = `${data.total} produk`;
 
       const grid = document.getElementById('product-grid');
       const emptyEl = document.getElementById('catalog-empty-state');
@@ -473,23 +518,15 @@ const BuyerModule = (() => {
           return `
             <article class="product-card">
               <div class="product-card-img-wrap">
-                ${thumb ? `<img src="${AmbustApp.escapeHtml(thumb)}" alt="${AmbustApp.escapeHtml(p.name)}" width="300" height="300" loading="lazy">` : ''}
-                <span class="product-cat-tag">${AmbustApp.escapeHtml(p.category)}</span>
-                ${p.is_locked_oversell === 1 ? '<span class="product-lock-tag">Terkunci Audit</span>' : ''}
+                <img src="${AmbustApp.escapeHtml(thumb || '/ambust.jpeg')}" alt="" width="300" height="300" loading="lazy">
+                ${p.is_locked_oversell === 1 || !p.stock ? `<span class="product-lock-tag">${!p.stock ? 'Habis' : 'Audit stok'}</span>` : ''}
               </div>
               <div class="product-card-body">
-                <h3 class="product-card-title">${AmbustApp.escapeHtml(p.name)}</h3>
+                <h3 class="product-card-title"><button class="open-product-btn" data-id="${AmbustApp.escapeHtml(p.id)}">${AmbustApp.escapeHtml(p.name)}</button></h3>
                 <div class="product-card-price">${AmbustApp.formatRupiah(p.price)}</div>
-                <div class="product-card-meta">
-                  <span>★ ${Number(p.rating).toFixed(1)}</span>
-                  <span>•</span>
-                  <span>${p.sold_count} terjual</span>
-                  <span>•</span>
-                  <span>Stok: ${p.stock}</span>
-                </div>
-                <div class="product-card-shop">${AmbustApp.escapeHtml(p.shop_name)} • ${AmbustApp.escapeHtml(p.shop_city)}</div>
-                <button type="button" class="wishlist-btn card-wish-btn ${wishlistIds.has(p.id) ? 'active' : ''}" data-id="${p.id}" aria-pressed="${wishlistIds.has(p.id)}">${wishlistIds.has(p.id) ? '♥ Favorit' : '♡ Favorit'}</button>
-                <button type="button" class="btn-cta product-card-btn open-product-btn" data-id="${p.id}">Lihat Detail</button>
+                <div class="product-card-meta"><span class="star">★</span> ${Number(p.rating).toFixed(1).replace('.', ',')} <span>·</span> ${p.sold_count.toLocaleString('id-ID')} terjual</div>
+                <div class="product-card-shop"><svg width="15" height="15" viewBox="0 0 20 20" fill="#078664" aria-hidden="true"><path d="M10 0 13 2 17 3 18 7 20 10 18 13 17 17 13 18 10 20 7 18 3 17 2 13 0 10 2 7 3 3 7 2Z"/><path d="m6 10 3 3 5-6" stroke="white" stroke-width="2" fill="none"/></svg>${AmbustApp.escapeHtml(p.shop_name)}</div>
+                <button type="button" class="card-wish-btn ${wishlistIds.has(p.id) ? 'active' : ''}" data-id="${AmbustApp.escapeHtml(p.id)}" aria-label="Favoritkan ${AmbustApp.escapeHtml(p.name)}" aria-pressed="${wishlistIds.has(p.id)}">${heart}</button>
               </div>
             </article>
           `;
@@ -519,7 +556,8 @@ const BuyerModule = (() => {
 
   function refreshModalCartIndicator() {
     if (!activeModalProduct) return;
-    const inCart = (cartData.items || []).find((i) => i.product_id === activeModalProduct.id);
+    const variantId = getSelectedVariant()?.id || null;
+    const inCart = cartData.items.find(i => i.product_id === activeModalProduct.id && i.variant_id === variantId);
     document.getElementById('pm-in-cart-bell').classList.toggle('hidden', !inCart);
     document.getElementById('pm-remove-cart-btn').classList.toggle('hidden', !inCart);
     document.getElementById('pm-remove-cart-btn').setAttribute('data-cart-id', inCart ? inCart.id : '');
@@ -532,10 +570,15 @@ const BuyerModule = (() => {
     const isLocked = activeModalProduct.is_locked_oversell === 1;
 
     const unitPrice = activeModalProduct.price + (variant ? variant.price_delta : 0);
-    const maxStock = variant ? Math.min(activeModalProduct.stock, variant.stock) : activeModalProduct.stock;
+    const inCart = cartData.items.filter(i => i.product_id === activeModalProduct.id);
+    const remaining = activeModalProduct.stock - inCart.reduce((total, i) => total + i.quantity, 0);
+    const selectedQty = inCart.find(i => i.variant_id === variant?.id)?.quantity || 0;
+    const maxStock = Math.max(0, variant ? Math.min(remaining, variant.stock - selectedQty) : remaining);
+    refreshModalCartIndicator();
 
     document.getElementById('pm-price').textContent = AmbustApp.formatRupiah(unitPrice);
-    document.getElementById('pm-stock-label').textContent = `Stock: ${maxStock}`;
+    document.getElementById('pm-variant-hint').classList.add('hidden');
+    document.getElementById('pm-stock-label').textContent = `Tersedia ${maxStock}`;
 
     const qtyInput = document.getElementById('pm-qty-input');
     qtyInput.max = String(Math.max(1, maxStock));
@@ -561,12 +604,12 @@ const BuyerModule = (() => {
       addBtn.disabled = true;
       buyBtn.disabled = true;
       hint.classList.remove('hidden');
-      hint.textContent = 'Pilih varian produk terlebih dahulu agar tombol aktif.';
+      hint.textContent = 'Pilih varian untuk melanjutkan.';
     } else if (maxStock <= 0) {
       addBtn.disabled = true;
       buyBtn.disabled = true;
       hint.classList.remove('hidden');
-      hint.textContent = 'Stok varian ini sedang habis.';
+      hint.textContent = 'Tidak ada stok tambahan untuk pilihan ini.';
     } else {
       addBtn.disabled = false;
       buyBtn.disabled = false;
@@ -585,8 +628,8 @@ const BuyerModule = (() => {
       document.getElementById('pm-shop-badge').textContent = activeModalProduct.shop_name;
       document.getElementById('pm-shop-city').textContent = activeModalProduct.shop_city;
       document.getElementById('pm-title').textContent = activeModalProduct.name;
-      document.getElementById('pm-rating').textContent = Number(activeModalProduct.rating).toFixed(1);
-      document.getElementById('pm-sold').textContent = `${activeModalProduct.sold_count} terjual`;
+      document.getElementById('pm-rating').textContent = Number(activeModalProduct.rating).toFixed(1).replace('.', ',');
+      document.getElementById('pm-sold').textContent = `${activeModalProduct.sold_count.toLocaleString('id-ID')} terjual`;
       document.getElementById('pm-desc-text').textContent = activeModalProduct.description;
       document.getElementById('pm-qty-input').value = '1';
 
@@ -599,11 +642,13 @@ const BuyerModule = (() => {
       let imgs = [];
       try { imgs = JSON.parse(activeModalProduct.images_json); } catch {}
       const mainImg = document.getElementById('pm-main-img');
+      document.getElementById('pm-tooltip-box').classList.add('hidden');
+      document.getElementById('pm-tooltip-toggle').setAttribute('aria-expanded', 'false');
       if (imgs[0]) {
         mainImg.src = imgs[0];
         mainImg.alt = activeModalProduct.name;
       } else {
-        mainImg.removeAttribute('src');
+        mainImg.src = '/ambust.jpeg';
         mainImg.alt = activeModalProduct.name;
       }
 
@@ -689,14 +734,23 @@ const BuyerModule = (() => {
       updateModalVariantState();
       refreshModalCartIndicator();
       refreshModalWishlistBtn();
-      document.getElementById('product-modal-backdrop').classList.remove('hidden');
+      previousFocus = document.activeElement;
+      const backdrop = document.getElementById('product-modal-backdrop');
+      backdrop.classList.remove('hidden');
+      document.getElementById('app-shell').inert = true;
+      backdrop.querySelector('.modal-card').scrollTop = 0;
+      document.getElementById('pm-close-btn').focus({ preventScroll:true });
     } catch (err) {
       AmbustApp.showToast(err.message, 'error');
     }
   }
 
   function closeProductModal() {
-    document.getElementById('product-modal-backdrop').classList.add('hidden');
+    const backdrop = document.getElementById('product-modal-backdrop');
+    if (backdrop.classList.contains('hidden')) return;
+    backdrop.classList.add('hidden');
+    document.getElementById('app-shell').inert = false;
+    previousFocus?.focus({ preventScroll:true });
   }
 
   async function addCurrentModalToCart(goToCheckout = false, triggerBtn = null) {
@@ -706,7 +760,9 @@ const BuyerModule = (() => {
     }
     if (!activeModalProduct) return;
     const variant = getSelectedVariant();
-    const qty = Math.max(1, Number(document.getElementById('pm-qty-input').value || 1));
+    const input = document.getElementById('pm-qty-input');
+    if (!input.reportValidity()) return;
+    const qty = Number(input.value);
     const btn = triggerBtn || document.getElementById(goToCheckout ? 'pm-buy-now-btn' : 'pm-add-cart-btn');
 
     await AmbustApp.withSubmitBusy(
@@ -731,13 +787,17 @@ const BuyerModule = (() => {
           return false;
         }
       },
-      goToCheckout ? {} : { successLabel: 'Ditambahkan' }
+      {}
     );
+    updateModalVariantState();
   }
 
   async function loadOrders() {
     try {
       const data = await AmbustAPI.get('/orders');
+      const snapshot = JSON.stringify(data.orders);
+      if (snapshot === previousOrders) return;
+      previousOrders = snapshot;
       const container = document.getElementById('buyer-orders-list');
       if (!data.orders || data.orders.length === 0) {
         container.innerHTML = '<div class="empty-state"><p>Belum ada riwayat pesanan.</p></div>';
@@ -748,7 +808,7 @@ const BuyerModule = (() => {
         .map((entry) => {
           const o = entry.order;
           const itemsHtml = (entry.items || [])
-            .map((it) => `<li>${AmbustApp.escapeHtml(it.product_name)} (${AmbustApp.escapeHtml(it.variant_label)}) × ${it.quantity} · ${AmbustApp.formatRupiah(it.unit_price * it.quantity)}</li>`)
+            .map((it) => `<li>${AmbustApp.escapeHtml(it.product_name)}${it.variant_label ? ' (' + AmbustApp.escapeHtml(it.variant_label) + ')' : ''} × ${it.quantity} · ${AmbustApp.formatRupiah(it.unit_price * it.quantity)}</li>`)
             .join('');
 
           const s1 = true;
@@ -756,7 +816,7 @@ const BuyerModule = (() => {
           const s3 = o.order_status === 'dikirim' || o.order_status === 'selesai';
           const s4 = o.order_status === 'selesai';
 
-          const canConfirm = o.payment_status === 'paid' && (o.order_status === 'dikirim' || o.order_status === 'diproses');
+          const canConfirm = o.payment_status === 'paid' && o.order_status === 'dikirim' && o.escrow_status === 'held';
 
           return `
             <div class="card-panel">
@@ -766,7 +826,7 @@ const BuyerModule = (() => {
                   <span class="muted-text">• ${AmbustApp.escapeHtml(entry.shop_name)} · ${AmbustApp.escapeHtml(AmbustApp.formatDateTime(o.created_at))}</span>
                 </div>
                 <span class="status-badge ${o.payment_status === 'paid' ? 'ok' : 'warn'}">
-                  Bayar: ${AmbustApp.escapeHtml(o.payment_status)} | Status: ${AmbustApp.escapeHtml(o.order_status)}
+                  ${AmbustApp.escapeHtml(({paid:'Lunas',pending:'Menunggu pembayaran',timeout:'Pembayaran kedaluwarsa',failed:'Gagal bayar',refunded:'Dana dikembalikan'})[o.payment_status] || o.payment_status)} · ${AmbustApp.escapeHtml(o.order_status.replaceAll('_',' '))}
                 </span>
               </div>
               <div class="muted-text">Kurir: ${AmbustApp.escapeHtml(o.courier)} • Resi: <strong translate="no">${AmbustApp.escapeHtml(o.tracking_number || 'Menunggu konfirmasi penjual')}</strong></div>
@@ -783,7 +843,7 @@ const BuyerModule = (() => {
                   ${o.discount_amount > 0 ? `<div class="muted-text">Hemat ${AmbustApp.formatRupiah(o.discount_amount)} (${AmbustApp.escapeHtml(o.voucher_code || 'Voucher')})</div>` : ''}
                 </div>
                 <div class="btn-row">
-                  ${canConfirm ? `<button type="button" class="btn-navy confirm-order-btn" data-id="${o.id}">Konfirmasi Terima &amp; Beri Ulasan</button>` : ''}
+                  ${canConfirm ? `<select aria-label="Beri nilai pesanan"><option value="5">5 bintang</option><option value="4">4 bintang</option><option value="3">3 bintang</option><option value="2">2 bintang</option><option value="1">1 bintang</option></select><button type="button" class="btn-navy confirm-order-btn" data-id="${o.id}">Konfirmasi Terima &amp; Beri Ulasan</button>` : ''}
                 </div>
               </div>
               ${o.buyer_review ? `<div class="muted-text mt-xs">Ulasan Anda (★ ${o.buyer_rating}): "${AmbustApp.escapeHtml(o.buyer_review)}"</div>` : ''}
@@ -809,7 +869,7 @@ const BuyerModule = (() => {
             async () => {
               try {
                 const res = await AmbustAPI.post(`/orders/${btn.getAttribute('data-id')}/confirm`, {
-                  rating: 5,
+                  rating: Number(btn.closest('.btn-row').querySelector('select').value),
                   review: String(review).trim() || 'Pesanan diterima dengan baik.',
                 });
                 AmbustApp.showToast(res.message, 'success');
@@ -868,6 +928,7 @@ const BuyerModule = (() => {
     const drop = document.getElementById('search-dropdown');
     try {
       const sugg = await AmbustAPI.get('/products/suggestions');
+      if (document.activeElement !== document.getElementById('global-search-input')) return;
       const hist = getSearchHistory();
       const kws = sugg.keywords || [];
       if (hist.length === 0 && kws.length === 0) {
@@ -910,7 +971,8 @@ const BuyerModule = (() => {
 
     document.getElementById('brand-home-link').addEventListener('click', (e) => {
       e.preventDefault();
-      switchTab('home');
+      if (['seller', 'admin'].includes(AmbustApp.getUser()?.role)) return;
+      resetAllFilters();
     });
     document.querySelectorAll('[data-buyer-tab]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-buyer-tab')));
@@ -926,6 +988,8 @@ const BuyerModule = (() => {
     const searchInput = document.getElementById('global-search-input');
     const searchDrop = document.getElementById('search-dropdown');
     searchInput.addEventListener('focus', renderSearchDropdown);
+    searchInput.addEventListener('input', () => searchDrop.classList.add('hidden'));
+    searchInput.addEventListener('keydown', e => { if (e.key === 'Escape') searchDrop.classList.add('hidden'); });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#header-search-wrap')) searchDrop.classList.add('hidden');
       if (!e.target.closest('.account-menu-wrap')) accDrop.classList.add('hidden');
@@ -933,6 +997,7 @@ const BuyerModule = (() => {
 
     document.getElementById('global-search-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      currentCategory = 'For You';
       currentQuery = searchInput.value.trim();
       pushSearchHistory(currentQuery);
       searchDrop.classList.add('hidden');
@@ -943,6 +1008,7 @@ const BuyerModule = (() => {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.cat-tab').forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
+        currentQuery = searchInput.value = '';
         currentCategory = tab.getAttribute('data-cat');
         loadProducts();
       });
@@ -960,18 +1026,44 @@ const BuyerModule = (() => {
       document.querySelectorAll('.cat-tab').forEach((t) => {
         t.classList.toggle('active', t.getAttribute('data-cat') === 'For You');
       });
-      loadProducts();
+      switchTab('home');
     };
-    document.getElementById('apply-filter-btn').addEventListener('click', loadProducts);
+    const controls = document.getElementById('filters');
+    const toggle = document.getElementById('filter-toggle');
+    toggle.onclick = () => toggle.setAttribute('aria-expanded', String(!controls.classList.toggle('hidden')));
+    controls.onsubmit = event => {
+      event.preventDefault();
+      const min = Number(document.getElementById('filter-min-price').value);
+      const max = Number(document.getElementById('filter-max-price').value);
+      if (max && min > max) return AmbustApp.showToast('Harga minimum melebihi harga maksimum.', 'error');
+      loadProducts();
+      toggle.click();
+    };
+    document.getElementById('filter-sort').onchange = loadProducts;
+    document.getElementById('hero-cta').onclick ??= () => document.querySelector('[data-cat="Elektronik"]').click();
+    document.getElementById('pm-qty-input').required = true;
     document.getElementById('reset-filter-btn').addEventListener('click', resetAllFilters);
     document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
 
     document.getElementById('pm-close-btn').addEventListener('click', closeProductModal);
+    document.getElementById('product-modal-backdrop').addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const controls = [...event.currentTarget.querySelectorAll(
+        'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]'
+      )].filter(el => el.tabIndex >= 0 && el.getClientRects().length);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (first && document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
     document.getElementById('product-modal-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'product-modal-backdrop') closeProductModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeProductModal();
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      closeProductModal();
+      document.getElementById('shop-modal-backdrop').classList.add('hidden');
     });
 
     document.getElementById('pm-tooltip-toggle').addEventListener('click', (e) => {
@@ -1021,7 +1113,7 @@ const BuyerModule = (() => {
         try {
           cartData = await AmbustAPI.del(`/cart/${cid}`);
           syncCartBadge(cartData.total_items || 0, true);
-          refreshModalCartIndicator();
+          updateModalVariantState();
           AmbustApp.showToast('Produk dihapus dari keranjang.', 'info');
         } catch (err) {
           AmbustApp.showToast(err.message, 'error');
@@ -1098,7 +1190,7 @@ const BuyerModule = (() => {
             code,
             subtotal: Number(cartData.subtotal || 0),
           });
-          appliedVoucher = { code: res.code, discount_amount: res.discount_amount };
+          appliedVoucher = { code: res.code, discount_amount: res.discount_amount, key: cartKey() };
           fb.textContent = `${res.message} Potongan ${AmbustApp.formatRupiah(res.discount_amount)}.`;
           fb.classList.remove('hidden', 'field-error');
           fb.classList.add('muted-text');
@@ -1116,6 +1208,7 @@ const BuyerModule = (() => {
       });
     });
 
+    document.getElementById('co-voucher-code').addEventListener('input', clearVoucher);
     document.getElementById('co-courier').addEventListener('change', updateCheckoutTotals);
     document.getElementById('checkout-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1123,6 +1216,11 @@ const BuyerModule = (() => {
       if (!cartData.items || cartData.items.length === 0) {
         AmbustApp.triggerShake(btn);
         AmbustApp.showToast('Keranjang masih kosong.', 'error');
+        return;
+      }
+      if (!appliedVoucher && document.getElementById('co-voucher-code').value.trim()) {
+        AmbustApp.showToast('Tekan Pakai untuk memeriksa diskon atau hapus kode voucher.', 'error');
+        document.getElementById('co-apply-voucher-btn').focus();
         return;
       }
       const parts = document.getElementById('co-courier').value.split('|');

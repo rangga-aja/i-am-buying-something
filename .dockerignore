@@ -8,3 +8,13 @@ data/
 .env
 .git/
 tests/
+Ambust_Hasil_Privat.html
+.ambust-private/
+.openai/
+*.docx
+*.pdf
+*.zip
+*.mp4
+*.xlsx
+*.csv
+.env.*

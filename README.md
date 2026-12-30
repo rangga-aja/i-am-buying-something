@@ -1,27 +1,23 @@
 # Ambust — Marketplace & E-Commerce Multi-Peran
 
-**Ambust** adalah aplikasi web e-commerce & marketplace multi-peran (**Pembeli**, **Penjual UMKM**, dan **Admin Platform**) yang dirancang **production-ready, aman, persisten, dan super ringan** (tanpa mode demo, tanpa akun dummy bawaan, tanpa framework frontend berat, dan tanpa ketergantungan CDN pihak ketiga).
+Ambust mempertemukan pembeli, mitra UMKM, dan admin melalui aplikasi web responsif. Rust dan Axum melayani API serta antarmuka HTML, CSS, dan JavaScript. SQLite menyimpan akun, katalog, pesanan, dan chat.
 
-Dibangun dalam satu origin/port menggunakan backend **Rust (`axum` + `sqlx` SQLite WAL)** yang langsung menyajikan frontend modular (**HTML5 + CSS3 + Vanilla ES6+ JS**) dan font lokal (`Plus Jakarta Sans`).
+## Uji peserta lewat HP
 
----
+Gunakan [tautan peserta Ambust](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau buka [demo tanpa pencatatan](https://ambust-unpab.mr-p-0907.chatgpt.site/ambust). Setiap peran memiliki empat tugas. Akun demo diisi otomatis setelah peserta menekan **Mulai tugas**.
 
-## Ringkasan Ukuran & Performa
+Versi daring menggunakan antarmuka yang sama dengan aplikasi Rust, dengan transaksi simulasi yang terpisah per tugas di browser. Hanya hasil yang dikirim peserta masuk ke basis data studi. Baca [panduan pengelola P14](study/README.md) untuk cara membagikan tautan, membuka rekap, dan membaca batasan pengukuran.
 
-| Metrik | Nilai |
-| :--- | :--- |
-| Binary rilis (`dist/ambust.exe`) | **~2,83 MB** (`opt-level = "z"`, `lto = true`, `strip = true`, `panic = "abort"`) |
-| Ukuran folder `target/` setelah `.\build-slim.ps1` | **0 MB** (dibersihkan otomatis via `cargo clean`) |
-| Total seluruh workspace (kode, binary, aset, DB, uploads) | **~4 MB** |
-| Konsumsi RAM saat berjalan | **~9–10 MB** (`WorkingSet64`) |
-| Kompresi HTTP | `gzip` (tanpa crate `brotli` yang berat) |
+## Coba versi laporan
 
----
+Jalankan `cargo run --locked -- --demo`, lalu buka [Ambust lokal](http://127.0.0.1:3100). Pilih **Masuk → Akun untuk uji coba**. Mode ini menyimpan data contoh di database terpisah. Saat menjalankan aplikasi biasa, akun contoh tidak dibuat.
+
+Baca [panduan demo](DEMO.md) untuk skenario setiap peran, kode admin, pengaturan Google, 2FA, serta pemulihan akun. Pembayaran dan escrow masih berupa simulasi. Status pengiriman mengikuti pembaruan penjual.
 
 ## Tech Stack
 
 - **Backend**: Rust (`axum`, `tokio`, `sqlx`, `serde`, `serde_json`, `tower-http`, `chrono`, `uuid`, `dotenvy`, `argon2`, `hmac`, `sha2`, `hex`, `subtle`, `tracing`, `tracing-subscriber`).
-- **Database**: **SQLite** lokal dengan **WAL mode**, foreign keys aktif, dan migrasi skema otomatis saat startup (`migrations/0001_init.sql` – `0003_ecommerce_features.sql`). Siap diarahkan melalui variabel `DATABASE_URL`.
+- **Database**: **SQLite** lokal dengan **WAL mode**, foreign keys aktif, dan migrasi skema otomatis saat startup (`migrations/0001_init.sql` – `0004_support_and_auth.sql`). Siap diarahkan melalui variabel `DATABASE_URL`.
 - **Frontend**: HTML5 semantik, CSS3 responsif (`375×812` mobile & `1440×900` desktop) tanpa framework JS, font self-hosted di `static/fonts/`, serta ikon SVG inline.
 - **UX & Aksesibilitas**: Kontras tinggi WCAG AAA (`#09183B` pada `#F97316`), `<dialog id="ambust-dialog">`, `tabular-nums`, format Rupiah baku (`Rp 16.000`), evaluasi heuristik Nielsen (H1–H10), dukungan `@media (prefers-reduced-motion: reduce)`, dan *tactile micro-interactions* murni CSS (`hover`/`active` press, ripple klik, spinner `busy`, centang `success`, `shake` saat error, `pop` badge/counter, dan toast `success`/`error`/`info`).
 
@@ -30,22 +26,22 @@ Dibangun dalam satu origin/port menggunakan backend **Rust (`axum` + `sqlx` SQLi
 ## Fitur Lengkap (3 Aktor Utama)
 
 ### 1. Pembeli & Katalog Publik
-- **Eksplorasi Katalog**: Hero banner, tab kategori horizontal (`For You`, `Elektronik`, `Fashion`, `Olahraga`, `Hobi`, `Kebutuhan Harian`, `Kecantikan`, `11.11`), pencarian dengan dropdown saran & riwayat, filter harga min/maks, rating, kota toko, sorting (Terpopuler, Terbaru, Harga Terendah/Tertinggi), serta sinkronisasi URL parameter.
+- **Eksplorasi Katalog**: Hero banner, tab kategori horizontal (`Untukmu`, `Elektronik`, `Fashion`, `Olahraga`, `Hobi`, `Kebutuhan Harian`, `Kecantikan`), pencarian dengan dropdown saran & riwayat, filter harga min/maks, rating, kota toko, sorting (Terpopuler, Terbaru, Harga Terendah/Tertinggi), serta sinkronisasi URL parameter.
 - **Modal Detail Produk**: Galeri thumbnail, badge toko resmi (bisa diklik untuk membuka **Etalase Profil Toko Publik** `/api/shops/:id`), pilihan varian wajib sebelum tombol keranjang aktif, kontrol kuantitas (`+/-`/hapus), indikator `"Sudah Ada di Keranjang"`, tombol **Favorit (Wishlist)**, tombol `Tambah ke Keranjang` & `Beli Langsung`, tooltip ongkir/garansi, dan daftar **Ulasan Pembeli Terverifikasi**.
 - **Favorit (Wishlist) & Buku Alamat**: Tab `Favorit & Alamat` untuk menyimpan/menghapus produk favorit dan CRUD alamat pengiriman dengan opsi alamat utama (otomatis terisi di Checkout).
 - **Keranjang & One-Page Checkout**: Ubah jumlah/hapus dengan konfirmasi `<dialog>` saat kuantitas `1` dikurangi, validasi stok real-time ke SQLite, pilihan ekspedisi & metode bayar (`E-Wallet`, `Transfer Bank`, `COD`), validasi & pemakaian **Voucher Promo Diskon** dengan pengurangan kuota atomik, serta perlindungan Escrow.
-- **Lacak Paket, Ulasan & Pusat Bantuan**: Timeline status pengiriman, tombol `Konfirmasi Terima & Beri Ulasan` (otomatis menyimpan ke `product_reviews` dan memperbarui rating rata-rata produk), dan form pengajuan retur dengan unggah foto bukti nyata (`JPG`/`PNG`/`WebP`, maks. 2 MB).
+- **Lacak Paket, Ulasan & Pusat Bantuan**: FAQ, chat dengan admin, timeline status pengiriman, tombol `Konfirmasi Terima & Beri Ulasan` (otomatis menyimpan ke `product_reviews` dan memperbarui rating rata-rata produk), dan form pengajuan retur dengan unggah foto bukti nyata (`JPG`/`PNG`/`WebP`, maks. 2 MB).
 
 ### 2. Penjual / Mitra UMKM
 - **Dashboard & Profil Toko**: Status verifikasi toko (`pending`/`verified`/`rejected`/`suspended`), ringkasan pendapatan terbayar, pesanan baru, produk aktif, komplain terbuka, peringatan stok menipis (≤ 15 unit), dan form **Edit Profil Toko UMKM**.
 - **Kelola Produk & SEO On-Page**: Tambah/edit produk dengan unggah foto asli ke server (`UPLOAD_DIR`), varian opsional, serta panel SEO (`Meta Title`, `Slug URL`, `Kata Kunci`, *Live Snippet Preview*). Tombol **Hapus / Arsipkan** menghapus permanen produk yang belum pernah dipesan dan mengarsipkan otomatis produk yang sudah memiliki riwayat transaksi.
 - **Voucher Promo Toko**: Buat, pantau kuota pemakaian, dan hapus voucher diskon persen/nominal khusus produk toko.
-- **Kelola Stok per SKU**: Pembaruan stok fisik langsung ke SQLite dengan riwayat log audit di `qr_stock_logs`.
+- **Kelola Stok per SKU**: Pindai QR atau masukkan SKU secara manual untuk memperbarui stok di SQLite dengan riwayat log audit di `qr_stock_logs`.
 - **Proses Pesanan, Komplain & Laporan CSV**: Konfirmasi pesanan & input resi, batalkan pesanan (refund otomatis), setujui refund atau eskalasi sengketa retur ke Admin, serta **Unduh Laporan CSV** (`laporan-penjualan-toko.csv`).
 
 ### 3. Admin Platform
 - **Dashboard Kesehatan Sistem**: Status koneksi SQLite WAL, uptime peladen, total request, error 5xx, rata-rata latency API aktual dari middleware Axum, dan log audit keamanan terbaru.
-- **Moderasi Platform**: Antrean verifikasi pendaftaran toko UMKM (`Setujui Verifikasi` / `Tolak dengan Catatan Revisi`), audit produk (`Takedown` / `Pulihkan` / `Suspend Akun Toko`), dan keputusan tiket eskalasi sengketa retur (`Refund Pembeli` / `Tolak Retur & Lepas Escrow`).
+- **Moderasi Platform**: Kelola akses pengguna, antrean verifikasi pendaftaran toko UMKM (`Setujui Verifikasi` / `Tolak dengan Catatan Revisi`), audit produk (`Takedown` / `Pulihkan` / `Suspend Akun Toko`), dan keputusan tiket eskalasi sengketa retur (`Refund Pembeli` / `Tolak Retur & Lepas Escrow`).
 - **Monitoring Transaksi, Escrow & Voucher Platform**: Log webhook pembayaran dengan aksi rekonsiliasi manual, tahan escrow, atau batalkan fraud/duplikat; CRUD **Voucher Platform Global**; serta **Ekspor Laporan CSV** seluruh transaksi (`laporan-transaksi-ambust.csv`).
 - **Kontrol Stok Terpusat B2B/B2C**: Rekonsiliasi stok B2C vs target B2B, aksi kunci item sementara (*Prevent Overselling*), sinkronisasi stok terpusat, dan log audit stok.
 
@@ -129,9 +125,10 @@ Dibangun dalam satu origin/port menggunakan backend **Rust (`axum` + `sqlx` SQLi
 ## Peta Endpoint REST API
 
 - **Sistem**: `GET /healthz`
-- **Autentikasi (`/api/auth`)**: `GET /csrf`, `POST /register`, `POST /login`, `GET /me`, `POST /change-password`, `POST /logout`
+- **Autentikasi (`/api/auth`)**: `GET /csrf`, `POST /register`, `POST /login`, `GET /me`, `POST /change-password`, `POST /logout`, `GET /options`, `GET /google`, `GET /google/callback`, `POST /reset`
 - **Notifikasi (`/api/notifications`)**: `GET /`, `POST /read-all`, `PATCH /:id/read`
 - **Upload (`/api/uploads`)**: `POST /`
+- **Chat bantuan (`/api`)** mendukung `GET /support`, `POST /support`, dan `GET /support/inbox` khusus admin untuk daftar percakapan.
 - **Publik & Pembeli (`/api`)**: `GET /products`, `GET /products/suggestions`, `GET /products/:id`, `GET /shops/:id`, `GET /wishlist`, `POST /wishlist/:product_id`, `GET|POST /addresses`, `DELETE /addresses/:id`, `POST /vouchers/validate`, `GET|POST /cart`, `PATCH|DELETE /cart/:item_id`, `POST /checkout`, `GET /orders`, `POST /orders/:id/confirm`, `GET|POST /returns`
 - **Penjual (`/api/seller`)**: `GET /dashboard`, `PUT /shop`, `GET|POST /products`, `PUT|DELETE /products/:id`, `GET|POST /vouchers`, `DELETE /vouchers/:id`, `POST /stock/scan`, `GET /stock/logs`, `GET /orders`, `GET /orders/export`, `PATCH /orders/:id`, `GET /returns`, `PATCH /returns/:id`
 - **Admin (`/api/admin`)**: `GET /health`, `GET /moderation`, `PATCH /shops/:id/verify`, `PATCH /products/:id/moderate`, `PATCH /disputes/:id/resolve`, `GET /payments`, `POST /payments/:webhook_id/reconcile`, `GET|POST /vouchers`, `DELETE /vouchers/:id`, `GET /orders/export`, `GET /stock-control`, `POST /stock-control/:product_id/lock`, `POST /stock-control/:product_id/sync`

@@ -21,3 +21,14 @@
 Thumbs.db
 .vscode/
 .idea/
+
+# Dokumen kuliah, ekspor responden, akses pengelola dan paket lokal
+/*.docx
+/*.pdf
+/*.mp4
+/*.zip
+/*.csv
+/*.xlsx
+/Ambust_Hasil_Privat.html
+/.ambust-private/
+/.openai/
