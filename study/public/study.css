@@ -108,3 +108,9 @@ td.notes{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anyw
 .gallery h2{font-size:23px}
 .gallery .plain{min-height:44px}
 @media print{.actions a,.gallery a,.gallery button,header a{display:none}.gallery{grid-template-columns:1fr 1fr}.gallery img{max-width:200px}.gallery article{break-inside:avoid}}
+
+.guided{outline:4px solid #ff9b28!important;outline-offset:3px!important;box-shadow:0 0 0 8px #ffdd8eb0!important;scroll-margin:16px!important;border-radius:8px}
+.helpbar{display:flex;align-items:center;gap:12px;padding:7px 0 2px}
+#tutorial{padding:8px 11px;font-size:13px;background:#fff3d5;color:#563100;border:0;border-radius:8px}
+#tutorial[aria-pressed=true]{max-width:95px}
+#hint{font-weight:700;color:#fff1cc;line-height:1.45;flex:1}

@@ -2,7 +2,7 @@
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ambust · Uji kemudahan penggunaan</title><link rel="icon" href="/ambust.jpeg">
-<link rel="stylesheet" href="/study.css"><script src="/study.js" defer></script></head>
+<link rel="stylesheet" href="/study.css"><script src="/study.js" defer></script><script src="/tutorial.js" defer></script></head>
 <body>
 <main id="home">
 <header><img src="/ambust.jpeg" alt="Ambust"><span>UNPAB &nbsp; / &nbsp; Sistem Informasi</span></header>
@@ -19,7 +19,7 @@
 <div id="roles" role="group" aria-label="Pilih peran"></div>
 <label class="line">Perangkat yang dipakai<select id="device"><option>HP</option><option>Tablet</option><option>Komputer</option></select></label>
 <details><summary>Data apa yang dicatat?</summary>
-<p>Tim Ambust UNPAB menyimpan kode acak, perangkat, peran, tugas, waktu, pencapaian, hasil dan masukanmu untuk evaluasi kuliah. Durasi dihitung sampai kamu menekan Selesai atau Akhiri tugas. Waktu di formulir tanggapan dikecualikan. Waktu deteksi target dicatat terpisah.</p>
+<p>Tim Ambust UNPAB menyimpan kode acak, perangkat, peran, tugas, waktu, pencapaian, hasil, penggunaan tutorial dan masukanmu untuk evaluasi kuliah. Durasi dihitung sampai kamu menekan Selesai atau Akhiri tugas. Waktu di formulir tanggapan dikecualikan. Waktu deteksi target dicatat terpisah.</p>
 <p>Gunakan data contoh. Jangan masukkan nama, kontak, alamat asli atau kata sandi pribadi. Formulir demo, foto dan rekaman layar tidak dikirim ke tim. Hasil yang sudah dikirim tetap tersimpan sampai dihapus pengelola. Untuk meminta penghapusan, sampaikan kode sesi ke pengirim tautan.</p>
 </details>
 <label class="consent"><input type="checkbox" id="consent"><span>Saya bersedia mengikuti uji ini dan mengizinkan tim menyimpan hasil tugas saya.</span></label>
@@ -32,7 +32,7 @@
 <section id="work" hidden>
 <div class="rail">
 <div class="bar"><button id="info" aria-expanded="true"></button><strong id="time">00:00</strong><button id="finish">Akhiri tugas</button></div>
-<div id="tip"></div><div id="notice" role="status" hidden></div>
+<div id="tip"></div><div class="helpbar"><button id="tutorial">Tunjukkan caranya</button><span id="hint" role="status" hidden></span></div><div id="notice" role="status" hidden></div>
 </div><iframe title="Ambust untuk tugas" id="market"></iframe>
 </section>
 <dialog id="response">

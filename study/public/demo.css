@@ -4,3 +4,5 @@
 .demo-free a{color:#0f265c;text-decoration:underline}
 #sample{width:100%;margin-bottom:8px}
 @media(max-width:640px){input,textarea,select{font-size:16px!important}}
+
+.guided{outline:4px solid #ff9b28!important;outline-offset:3px!important;box-shadow:0 0 0 8px #ffdd8eb0!important;scroll-margin:16px!important;border-radius:8px}

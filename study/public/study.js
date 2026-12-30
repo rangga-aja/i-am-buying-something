@@ -62,7 +62,7 @@ function brief(){
     panel.innerHTML='<p class="eyebrow">'+role+' · 4 dari 4</p><h2>Terima kasih!</h2><p>Semua hasil tugas sudah dikirim. Kamu boleh menutup tab ini. Simpan kode sesi jika ingin meminta penghapusan hasil.</p><p class="code">'+s.id+'</p><button id="reset" class="plain">Tutup sesi</button>';
   }else{
     const [title,text]=tasks[code()];
-    panel.innerHTML='<p class="eyebrow">'+role+' · Tugas '+s.n+' dari 4</p><progress max="4" value="'+(s.n-1)+'"></progress><h2>'+title+'</h2><p class="task">'+text+'</p><p>'+(s.interrupted?'Tugas sebelumnya terputus dan belum dikirim. Mulai ulang tugas ini. ':s.n>1?'Hasil sebelumnya sudah dikirim. Kamu masuk otomatis ke akun demo. ':'Email dan kata sandi demo sudah disiapkan. ')+'Waktu dimulai saat Ambust siap. Tekan Selesai setelah memeriksa hasil tugas. Setiap tugas memakai data contoh terpisah. Gunakan tombol Akhiri tugas jika kesulitan.</p><button class="cta" id="start">Mulai tugas <span>→</span></button><button class="plain" id="reset">Berhenti atau ganti peran</button>';
+    panel.innerHTML='<p class="eyebrow">'+role+' · Tugas '+s.n+' dari 4</p><progress max="4" value="'+(s.n-1)+'"></progress><h2>'+title+'</h2><p class="task">'+text+'</p><p>'+(s.interrupted?'Tugas sebelumnya terputus dan belum dikirim. Mulai ulang tugas ini. ':s.n>1?'Hasil sebelumnya sudah dikirim. Kamu masuk otomatis ke akun demo. ':'Email dan kata sandi demo sudah disiapkan. ')+'Waktu dimulai saat Ambust siap. Tekan Selesai setelah memeriksa hasil tugas. Setiap tugas memakai data contoh terpisah. Bingung? Tekan Tunjukkan caranya untuk melihat sorotan. Penggunaan tutorial dihitung sebagai bantuan.</p><button class="cta" id="start">Mulai tugas <span>→</span></button><button class="plain" id="reset">Berhenti atau ganti peran</button>';
     $('start').onclick=start;
   }
   if($('reset'))$('reset').onclick=reset;
@@ -70,7 +70,7 @@ function brief(){
 }
 function start(){
   s.interrupted=true;save();active=false;success=false;ended=0;started=0;
-  $('answer').reset();$('notice').hidden=true;$('tip').hidden=false;$('info').setAttribute('aria-expanded','true');
+  guide.reset();$('answer').reset();$('notice').hidden=true;$('tip').hidden=false;$('info').setAttribute('aria-expanded','true');
   $('info').textContent=code()+' · Petunjuk';$('tip').textContent=tasks[code()][1];
   $('home').hidden=true;$('work').hidden=false;$('time').textContent='--:--';$('finish').textContent='Kembali';
   market.src='/ambust?t='+code();
@@ -105,6 +105,11 @@ $('finish').onclick=()=>{
   $('receipt').hidden=!receipt;
   $('achieved').hidden=!success&&!receipt;
   $('outcome').disabled=$('achieved').hidden;
+  if(guide.used()&&!$('achieved').hidden){
+    $('outcome').options[1].disabled=true;
+    $('outcome').value='Dengan bantuan';
+    $('explain').textContent+=' Tutorial dibuka, jadi penyelesaian dicatat dengan bantuan.';
+  }
   $('warning').textContent='';submit.disabled=false;
   submit.textContent=$('achieved').hidden?'Kirim sebagai tidak selesai':'Kirim hasil tugas';
   $('response').showModal();
@@ -119,7 +124,7 @@ $('answer').onsubmit=e=>{
   const seconds=paused;
   if(seconds>86400){$('warning').textContent='Sesi lebih dari sehari. Muat ulang untuk mengulang tugas.';return;}
   submit.disabled=true;
-  s.pending={versi:'P14-web-2',detik_target:success?ended:null,peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
+  s.pending={tutorial:guide.used(),versi:'P14-web-2',detik_target:success?ended:null,peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
     hasil:result,bukti:success||result!=='Tidak selesai',kesalahan:$('errors').value===''?null:Number($('errors').value),catatan:$('comment').value.trim()};
   save();active=false;$('response').close();market.src='about:blank';brief();sync();
 };

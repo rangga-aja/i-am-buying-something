@@ -51,7 +51,7 @@ async function load(){
       stats.push([task,rows.length,mandiri,done.length-mandiri,rows.length-done.length,rows.length?(done.length*100/rows.length).toFixed(1)+'%':'—',mean(done.filter(current)),mean(done.filter(x=>!current(x)))]);
     }
     table('summary',['Tugas','Terkirim','Mandiri','Dibantu','Tidak selesai','Selesai','Rerata baru (dtk)','Rerata lama (dtk)'],stats);
-    table('rows',['Kode','Peran','Tugas','Hasil','Durasi (dtk)','Target otomatis (dtk)','Timer','Kesalahan','Catatan','Perangkat','Diterima UTC','Kelola'],data.map(x=>[x.peserta,x.peran,x.tugas,x.hasil,x.detik,x.detik_target,current(x)?'Baru':'Lama',x.kesalahan,x.catatan||'—',x.perangkat,x.diterima_utc,removeButton(x.peserta)]));
+    table('rows',['Kode','Peran','Tugas','Hasil','Tutorial','Durasi (dtk)','Target otomatis (dtk)','Timer','Kesalahan','Catatan','Perangkat','Diterima UTC','Kelola'],data.map(x=>[x.peserta,x.peran,x.tugas,x.hasil,x.tutorial==null?null:x.tutorial?'Ya':'Tidak',x.detik,x.detik_target,current(x)?'Baru':'Lama',x.kesalahan,x.catatan||'—',x.perangkat,x.diterima_utc,removeButton(x.peserta)]));
   }catch(e){$('status').textContent=e.message}
 }
 function exportData(json){
