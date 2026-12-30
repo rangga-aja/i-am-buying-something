@@ -19,7 +19,10 @@ function sanitize(body){
   if(!['Mandiri','Dengan bantuan','Tidak selesai'].includes(hasil)||typeof bukti!=='boolean'||(!bukti&&hasil!=='Tidak selesai'))return null;
   if(kesalahan!==null&&(!Number.isInteger(kesalahan)||kesalahan<0||kesalahan>999))return null;
   if(!limited(catatan,600)||!['HP','Tablet','Komputer'].includes(perangkat))return null;
-  return {peserta,peran:{B:'Pembeli',P:'Penjual',A:'Admin'}[tugas[0]],tugas,mulai,detik,hasil,bukti,kesalahan,catatan,perangkat,metode:'Daring mandiri',izin:true,versi:'P14-web-1'};
+  const v2=body.versi==='P14-web-2';
+  const target=v2?body.detik_target:null;
+  if(target!==null&&(!Number.isFinite(target)||target<0||target>detik||!bukti))return null;
+  return {peserta,peran:{B:'Pembeli',P:'Penjual',A:'Admin'}[tugas[0]],tugas,mulai,detik,hasil,bukti,kesalahan,catatan,perangkat,metode:'Daring mandiri',izin:true,versi:v2?'P14-web-2':'P14-web-1',detik_target:target};
 }
 export default {
   async fetch(req,env){

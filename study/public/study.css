@@ -100,3 +100,11 @@ td.notes{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anyw
   footer{font-size:12px}
 }
 @media(max-width:350px){.role svg{display:none}.bar button{font-size:12px}.line{font-size:12px}}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:16px;margin:28px 0}
+.gallery article{text-align:center;padding:22px 14px 12px;margin:0}
+.gallery img{display:block;width:100%;height:auto;max-width:300px;margin:8px auto}
+.gallery .cta,.actions a.cta{text-decoration:none}
+.gallery h2{font-size:23px}
+.gallery .plain{min-height:44px}
+@media print{.actions a,.gallery a,.gallery button,header a{display:none}.gallery{grid-template-columns:1fr 1fr}.gallery img{max-width:200px}.gallery article{break-inside:avoid}}

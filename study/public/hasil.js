@@ -39,13 +39,19 @@ async function load(){
     $('dashboard').hidden=false;
     $('csv').disabled=$('json').disabled=!data.length;
     const stats=[];
+    const current=x=>x.versi==='P14-web-2';
+    const mean=rows=>{
+      if(!rows.length)return '—';
+      const hundredths=rows.reduce((sum,x)=>sum+Math.round(x.detik*100),0);
+      return (Math.round(hundredths/rows.length)/100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+    };
     for(const role of 'BPA')for(let n=1;n<=4;n++){
       const task=role+n,rows=data.filter(x=>x.tugas===task),done=rows.filter(x=>x.hasil!=='Tidak selesai');
       const mandiri=done.filter(x=>x.hasil==='Mandiri').length;
-      stats.push([task,rows.length,mandiri,done.length-mandiri,rows.length-done.length,rows.length?(done.length*100/rows.length).toFixed(1)+'%':'—',done.length?(done.reduce((a,x)=>a+x.detik,0)/done.length).toFixed(2):'—']);
+      stats.push([task,rows.length,mandiri,done.length-mandiri,rows.length-done.length,rows.length?(done.length*100/rows.length).toFixed(1)+'%':'—',mean(done.filter(current)),mean(done.filter(x=>!current(x)))]);
     }
-    table('summary',['Tugas','Terkirim','Mandiri','Dibantu','Tidak selesai','Selesai','Rerata detik'],stats);
-    table('rows',['Kode','Peran','Tugas','Hasil','Detik','Kesalahan','Catatan','Perangkat','Diterima UTC','Kelola'],data.map(x=>[x.peserta,x.peran,x.tugas,x.hasil,x.detik,x.kesalahan,x.catatan||'—',x.perangkat,x.diterima_utc,removeButton(x.peserta)]));
+    table('summary',['Tugas','Terkirim','Mandiri','Dibantu','Tidak selesai','Selesai','Rerata baru (dtk)','Rerata lama (dtk)'],stats);
+    table('rows',['Kode','Peran','Tugas','Hasil','Durasi (dtk)','Target otomatis (dtk)','Timer','Kesalahan','Catatan','Perangkat','Diterima UTC','Kelola'],data.map(x=>[x.peserta,x.peran,x.tugas,x.hasil,x.detik,x.detik_target,current(x)?'Baru':'Lama',x.kesalahan,x.catatan||'—',x.perangkat,x.diterima_utc,removeButton(x.peserta)]));
   }catch(e){$('status').textContent=e.message}
 }
 function exportData(json){
@@ -54,7 +60,7 @@ function exportData(json){
     if(/^[\s]*[=+@-]/.test(s))s="'"+s;
     return '"'+s.replaceAll('"','""')+'"';
   };
-  const columns=Object.keys(data[0]);
+  const columns=[...new Set(data.flatMap(x=>Object.keys(x)))];
   const content=json?JSON.stringify(data,null,2):'\uFEFF'+[columns,...data.map(x=>columns.map(k=>x[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([content],{type:json?'application/json':'text/csv;charset=utf-8'}));

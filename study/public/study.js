@@ -24,7 +24,12 @@ const key='ambust-study-v1';
 let s=JSON.parse(sessionStorage.getItem(key)||'null'), active=false, started=0, ended=0, paused=0, success=false;
 const save=()=>sessionStorage.setItem(key,JSON.stringify(s));
 const code=()=>roles[s.role][0]+s.n;
-const elapsed=()=>Math.round((performance.now()-started)/10)/100;
+let feedbackStart=null;
+const elapsed=()=>Math.round(((feedbackStart??performance.now())-started)/10)/100;
+$('response').addEventListener('close',()=>{
+  if(active&&feedbackStart!==null)started+=performance.now()-feedbackStart;
+  feedbackStart=null;
+});
 const market=$('market');
 const submit=$('submit');
 const buttons=[...Object.entries(roles)].map(([role,[,name,desc,icon]])=>{
@@ -57,7 +62,7 @@ function brief(){
     panel.innerHTML='<p class="eyebrow">'+role+' · 4 dari 4</p><h2>Terima kasih!</h2><p>Semua hasil tugas sudah dikirim. Kamu boleh menutup tab ini. Simpan kode sesi jika ingin meminta penghapusan hasil.</p><p class="code">'+s.id+'</p><button id="reset" class="plain">Tutup sesi</button>';
   }else{
     const [title,text]=tasks[code()];
-    panel.innerHTML='<p class="eyebrow">'+role+' · Tugas '+s.n+' dari 4</p><progress max="4" value="'+(s.n-1)+'"></progress><h2>'+title+'</h2><p class="task">'+text+'</p><p>'+(s.interrupted?'Tugas sebelumnya terputus dan belum dikirim. Mulai ulang tugas ini. ':s.n>1?'Hasil sebelumnya sudah dikirim. Kamu masuk otomatis ke akun demo. ':'Email dan kata sandi demo sudah disiapkan. ')+'Waktu dimulai saat Ambust siap. Setiap tugas memakai data contoh terpisah. Gunakan tombol Akhiri tugas jika kesulitan.</p><button class="cta" id="start">Mulai tugas <span>→</span></button><button class="plain" id="reset">Berhenti atau ganti peran</button>';
+    panel.innerHTML='<p class="eyebrow">'+role+' · Tugas '+s.n+' dari 4</p><progress max="4" value="'+(s.n-1)+'"></progress><h2>'+title+'</h2><p class="task">'+text+'</p><p>'+(s.interrupted?'Tugas sebelumnya terputus dan belum dikirim. Mulai ulang tugas ini. ':s.n>1?'Hasil sebelumnya sudah dikirim. Kamu masuk otomatis ke akun demo. ':'Email dan kata sandi demo sudah disiapkan. ')+'Waktu dimulai saat Ambust siap. Tekan Selesai setelah memeriksa hasil tugas. Setiap tugas memakai data contoh terpisah. Gunakan tombol Akhiri tugas jika kesulitan.</p><button class="cta" id="start">Mulai tugas <span>→</span></button><button class="plain" id="reset">Berhenti atau ganti peran</button>';
     $('start').onclick=start;
   }
   if($('reset'))$('reset').onclick=reset;
@@ -80,22 +85,23 @@ addEventListener('message',e=>{
   if(e.data.offline){$('tip').textContent='Gagal memuat Ambust. Kembali dan coba lagi.';}
   if(active&&e.data.goal===code()&&!success){
     success=true;ended=elapsed();
-    $('notice').hidden=false;$('notice').textContent='✓ Sasaran tercapai. Waktu berhenti.';
+    $('notice').hidden=false;$('notice').textContent='✓ Sasaran terdeteksi. Periksa hasil lalu tekan Selesai untuk menghentikan waktu.';
     $('tip').hidden=true;$('info').setAttribute('aria-expanded','false');$('finish').textContent='Selesai';
   }
 });
 setInterval(()=>{
   if(!active)return;
-  const secs=Math.floor(success?ended:elapsed());
+  const secs=Math.floor(elapsed());
   $('time').textContent=[Math.floor(secs/60),secs%60].map(n=>String(n).padStart(2,'0')).join(':');
 },250);
 $('finish').onclick=()=>{
   if(!active){market.src='about:blank';brief();return}
+  feedbackStart=performance.now();
   paused=elapsed();
   const receipt=code()==='B4'&&market.contentWindow.evalReadyForReceipt?.();
   $('step').textContent=code()+' · '+roles[s.role][1];
   $('question').textContent=success?'Bagaimana tugas ini?':receipt?'Temukan nomor resi?':'Akhiri tanpa selesai?';
-  $('explain').textContent=success?'Sasaran tercapai dalam '+ended.toLocaleString('id')+' detik.':receipt?'Masukkan resi untuk mengonfirmasi hasil, atau pilih Tidak selesai.':'Sasaran belum terdeteksi. Kamu bisa kembali atau kirim sebagai Tidak selesai.';
+  $('explain').textContent=success?'Durasi tugas '+paused.toLocaleString('id')+' detik. Waktu mengisi tanggapan tidak dihitung.':receipt?'Masukkan resi untuk mengonfirmasi hasil, atau pilih Tidak selesai.':'Sasaran belum terdeteksi. Kamu bisa kembali atau kirim sebagai Tidak selesai.';
   $('receipt').hidden=!receipt;
   $('achieved').hidden=!success&&!receipt;
   $('outcome').disabled=$('achieved').hidden;
@@ -110,10 +116,10 @@ $('answer').onsubmit=e=>{
   if(!$('receipt').hidden&&result!=='Tidak selesai'&&$('tracking').value.trim().toUpperCase()!=='AMB-728461'){
     $('warning').textContent='Resi belum cocok. Periksa kembali pesanan berstatus dikirim.';return;
   }
-  const seconds=success?ended:!$('receipt').hidden&&result!=='Tidak selesai'?elapsed():paused;
+  const seconds=paused;
   if(seconds>86400){$('warning').textContent='Sesi lebih dari sehari. Muat ulang untuk mengulang tugas.';return;}
   submit.disabled=true;
-  s.pending={peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
+  s.pending={versi:'P14-web-2',detik_target:success?ended:null,peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
     hasil:result,bukti:success||result!=='Tidak selesai',kesalahan:$('errors').value===''?null:Number($('errors').value),catatan:$('comment').value.trim()};
   save();active=false;$('response').close();market.src='about:blank';brief();sync();
 };

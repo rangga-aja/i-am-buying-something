@@ -43,6 +43,17 @@ test('Retry is idempotent, missing error counts stay null, unrelated fields are 
   assert.equal(rows[0].kesalahan,null);
   assert(!('password' in rows[0]));
 });
+test('Keep old measurements distinct from participant-confirmed durations',async()=>{
+  const v2={...row,versi:'P14-web-2',tugas:'B2',bukti:true,hasil:'Mandiri',detik:5.16,detik_target:1.2};
+  assert.equal((await post({...v2,detik_target:6})).status,400);
+  assert.equal((await post(v2)).status,200);
+  const rows=await list();
+  const fresh=rows.find(x=>x.tugas==='B2');
+  assert.equal(fresh.versi,'P14-web-2');
+  assert.equal(fresh.detik,5.16);
+  assert.equal(fresh.detik_target,1.2);
+  assert.equal(rows.find(x=>x.tugas==='B1').versi,'P14-web-1');
+});
 test('Deleting one participant retains other sessions',async()=>{
   const other={...row,peserta:crypto.randomUUID(),tugas:'A2',bukti:true,hasil:'Mandiri',kesalahan:0};
   await post(other);

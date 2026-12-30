@@ -10,7 +10,7 @@ for(const dir of ['static','study/public']) {
     if(!fs.statSync(file).isFile())continue;
     let url='/'+name.replaceAll('\\','/');
     const ext=path.extname(name).slice(1);
-    const type={js:'text/javascript',css:'text/css',html:'text/html',jpeg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml',png:'image/png',ico:'image/x-icon'}[ext];
+    const type={js:'text/javascript',css:'text/css',html:'text/html',jpeg:'image/jpeg',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml',png:'image/png',ico:'image/x-icon',zip:'application/zip'}[ext];
     if(!type) continue;
     const binary=!type.startsWith('text/');
     let data=binary?fs.readFileSync(file).toString('base64'):read(file);
@@ -18,6 +18,7 @@ for(const dir of ['static','study/public']) {
       url='/ambust';
       data=data.replace('</head>','<link rel="stylesheet" href="/demo.css"></head>').replace('</body>','<script src="/connect.js"></script></body>');
     }else if(url==='/index.html')url='/';
+    if(url==='/qr.html')url='/qr';
     if(url==='/hasil.html')url='/hasil';
     bundle[url]=[type,data,binary];
   }

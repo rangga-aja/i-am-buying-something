@@ -1,6 +1,6 @@
 # Uji mandiri Ambust di HP
 
-Bagikan [tautan umum](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau pilih peran awal melalui [pembeli](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=pembeli), [penjual](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=penjual), dan [admin](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=admin). Peserta dapat mengubah peran sebelum menyetujui sesi. [Demo bebas](https://ambust-unpab.mr-p-0907.chatgpt.site/ambust) tidak mengirim observasi.
+Unduh [empat QR peserta](https://ambust-unpab.mr-p-0907.chatgpt.site/qr) sebagai PNG atau ZIP. Bagikan [tautan umum](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau pilih peran awal melalui [pembeli](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=pembeli), [penjual](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=penjual), dan [admin](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=admin). Peserta dapat mengubah peran sebelum menyetujui sesi. [Demo bebas](https://ambust-unpab.mr-p-0907.chatgpt.site/ambust) tidak mengirim observasi.
 
 ## Menjalankan sesi
 
@@ -23,7 +23,7 @@ Buka **Ambust_Hasil_Privat.html** di komputer pemilik akses, lalu tekan **Buka h
 
 Pilih **Muat ulang**, unduh CSV atau JSON, lalu pisahkan sesi yang terputus atau diulang sesuai protokol kelompok. Untuk permintaan penghapusan, cocokkan kode sesi lengkap dan gunakan **Hapus sesi**. Periksa juga salinan ekspor yang sudah diunduh. Hasil tersimpan sampai dihapus oleh pengelola.
 
-- Durasi dimulai setelah layar tugas siap. Waktu berhenti pada sasaran terdeteksi, pengiriman resi benar untuk B4, atau saat peserta mengakhiri percobaan yang tidak selesai. Berpindah tab tetap dihitung. Waktu mengetik kredensial tidak diukur.
+- Durasi dimulai setelah layar tugas siap. Versi P14-web-2 berhenti saat tombol Selesai atau Akhiri tugas ditekan. Waktu dalam formulir dikecualikan. Kolom detik_target mencatat waktu deteksi otomatis bila ada. B4 memerlukan verifikasi resi khusus. Versi P14-web-1 berhenti otomatis pada target atau saat konfirmasi resi B4. Rerata waktu kedua versi ditampilkan terpisah. Berpindah tab tetap dihitung. Waktu mengetik kredensial tidak diukur.
 - Kolom bukti menunjukkan pencapaian yang dideteksi antarmuka. Konfirmasi hasil, bantuan, kesalahan dan komentar berasal dari peserta. Kolom kesalahan kosong berarti peserta tidak mengisi. Penilaian mandiri ini tidak menyediakan observasi langsung atau rekaman.
 - Penyebut tingkat penyelesaian hanya percobaan terkirim untuk tugas itu. Sesi yang ditinggalkan sebelum pengiriman tidak terhitung. Rerata durasi memakai tugas selesai saja. Laporan memisahkan mandiri dan dibantu. Jangan gabungkan jumlah sesi dengan responden kuesioner lama.
 
