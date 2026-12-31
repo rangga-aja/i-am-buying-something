@@ -38,11 +38,14 @@ const guide=(()=>{
       return step('#header-cart-btn','Buka keranjang di bagian atas.');
     }
     if(task==='P2'){
+      const invalid=find('#seller-product-form [aria-invalid=true]');
+      if(invalid)return [invalid,find('#sp-error')?.textContent||'Periksa isian ini.'];
       if(!find('#sp-name'))return step('[data-quick=products]','Buka pengelolaan produk dari ringkasan toko.');
       for(const [id,text] of [['name','Nama produk, misalnya Tas Kanvas.'],['sku','Isi kode unik, misalnya TAS-101.'],['price','Masukkan harga, misalnya 99000.'],['stock','Masukkan stok awal, misalnya 5.'],['meta-title','Isi Meta Title, misalnya Tas Kanvas Medan.'],['slug','Isi Slug URL, misalnya tas-kanvas-medan.']]){
         const field=find('#sp-'+id);
+        if(!field)continue;
         if(!field.value.trim()||!field.validity.valid)return [field,text];
-        if(d.activeElement===field)return [field,'Selesai mengetik? Tekan Berikutnya pada keyboard atau ketuk di luar kolom.'];
+        if(d.activeElement===field)return [field,'Selesai mengetik? Ketuk di luar kolom untuk lanjut.'];
       }
       if(!d.querySelector('#sp-image-url').value)return step('#sample','Tekan Gunakan foto contoh.');
       return step('#sp-submit-btn','Simpan produk dengan tombol ini.');

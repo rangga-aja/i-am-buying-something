@@ -1219,6 +1219,7 @@ const BuyerModule = (() => {
         return;
       }
       if (!appliedVoucher && document.getElementById('co-voucher-code').value.trim()) {
+        document.getElementById('checkout-form').dispatchEvent(new Event('voucher-missing'));
         AmbustApp.showToast('Tekan Pakai untuk memeriksa diskon atau hapus kode voucher.', 'error');
         document.getElementById('co-apply-voucher-btn').focus();
         return;

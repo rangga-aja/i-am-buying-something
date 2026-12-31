@@ -9,7 +9,10 @@ const Study = (() => {
   function goal(code) {
     if (task === code && parent !== window) parent.postMessage({goal:code}, location.origin);
   }
-  function reject(msg) { throw new Error(msg); }
+  function mistake(reason) {
+    if(task&&reason&&window!==parent)parent.postMessage({task,mistake:reason},location.origin);
+  }
+  function reject(msg,reason) { mistake(reason);throw new Error(msg); }
   const now = () => new Date().toISOString();
   const ready = fetch('/fixtures.json').then(r => r.json()).then(seed => {
     data = seed;
@@ -49,8 +52,12 @@ const Study = (() => {
     const v=variants.find(x=>x.id===b.variant_id);
     const items=data['/cart'].items;
     const previous=items.find(i=>i.product_id===p.id&&i.variant_id===b.variant_id);
-    if(variants.length&&!v)reject('Pilih varian dahulu.');
-    if((previous?.quantity||0)+b.quantity>(v?.stock??p.stock))reject('Stok tidak cukup.');
+    if(variants.length&&!v)reject('Pilih varian dahulu.','variant');
+    if((previous?.quantity||0)+b.quantity>(v?.stock??p.stock))reject('Stok tidak cukup.','stock');
+    if(task==='B3'){
+      if(p.id!=='demo-1'||b.variant_id!=='AMB-001-0')mistake('variant');
+      else if((previous?.quantity||0)+b.quantity>2)mistake('quantity');
+    }
     if(previous)previous.quantity+=b.quantity;
     else items.push({...b,id:crypto.randomUUID(),product_name:p.name,shop_id:p.shop_id,shop_name:p.shop_name,shop_city:p.shop_city,
       available_stock:v?.stock??p.stock,character_option:v?.character_option,side_option:v?.side_option,
@@ -59,7 +66,7 @@ const Study = (() => {
   }
   function checkout(b){
     const cart=data['/cart'];
-    if(!cart.items.length||b.shipping_address.length<8)reject('Isi alamat contoh minimal delapan karakter.');
+    if(!cart.items.length||b.shipping_address.length<8)reject('Isi alamat contoh minimal delapan karakter.','address');
     const discount=b.voucher_code?Math.min(100000,Math.floor(cart.subtotal/2)):0;
     const shipping=b.shipping_cost*new Set(cart.items.map(i=>i.shop_id)).size;
     const order={...b,id:crypto.randomUUID(),order_code:'AMB-UJI-'+String(Date.now()).slice(-5),created_at:now(),payment_status:'paid',
@@ -75,7 +82,9 @@ const Study = (() => {
       const old=list.find(x=>x.id===path.split('/')[3]);
       if(!b.image_url)reject('Pilih foto produk atau gunakan foto contoh.');
       if(!b.name||!b.sku||!b.meta_title||!b.slug||b.price<=0||b.stock<0)reject('Lengkapi informasi produk, harga, stok, dan metadata.');
-      if(list.some(x=>x!==old&&(x.sku===b.sku||x.slug===b.slug)))reject('SKU atau slug sudah digunakan.');
+      b.sku=b.sku.toUpperCase();
+      if(list.some(x=>x!==old&&x.sku.toUpperCase()===b.sku))reject('SKU sudah digunakan. Pilih kode lain.');
+      if(list.some(x=>x!==old&&x.slug===b.slug))reject('Slug sudah digunakan. Ubah alamat produk.');
       const entry={...b,images_json:JSON.stringify([b.image_url]),status:'active',specs_json:'[]',stock:b.stock,b2b_stock_expected:b.stock};
       if(old)Object.assign(old,entry);
       else {
@@ -86,8 +95,9 @@ const Study = (() => {
     }
     if(path==='/seller/stock/scan'){
       const p=list.find(x=>x.sku.toUpperCase()===b.sku.toUpperCase());
-      if(!p)reject('SKU tidak ditemukan.');
-      if(!Number.isInteger(b.new_stock)||b.new_stock<0)reject('Periksa jumlah stok.');
+      if(!p||(task==='P3'&&p.sku!=='AMB-003'))reject('Periksa kembali kode SKU pada petunjuk.','sku');
+      if(task==='P3'&&b.new_stock!==10)reject('Jumlah berbeda dari stok fisik pada petunjuk.','inventory');
+      if(!Number.isInteger(b.new_stock)||b.new_stock<0)reject('Periksa jumlah stok.','inventory');
       data['/seller/stock/logs'].logs.unshift({...b,sku_scanned:p.sku,product_name:p.name,previous_stock:p.stock,
         b2b_discrepancy:Math.abs(b.new_stock-p.b2b_stock_expected),created_at:now()});
       p.stock=b.new_stock;
@@ -95,7 +105,7 @@ const Study = (() => {
       return {message:'Stok diperbarui.'};
     }
     if(path==='/seller/orders/paid'&&b.action==='ship'){
-      if(!b.tracking_number)reject('Masukkan resi contoh.');
+      if(!b.tracking_number||(task==='P4'&&b.tracking_number.toUpperCase()!=='AMBUST-9999'))reject('Gunakan nomor resi contoh pada petunjuk.','receipt');
       const o=data['/seller/orders'].orders.find(i=>i.order.id==='paid').order;
       o.tracking_number=b.tracking_number;o.order_status='dikirim';data['/seller/dashboard'].new_orders=0;
       goal('P4');return {message:'Pesanan demo dikirim.'};
@@ -103,6 +113,9 @@ const Study = (() => {
   }
   function admin(path,b){
     const queue=data['/admin/health'].queue;
+    if(task==='A2'&&path.endsWith('/verify')&&(path!=='/admin/shops/baru/verify'||b.status!=='verified'))mistake('shop');
+    if(task==='A3'&&path.endsWith('/reconcile')&&(path!=='/admin/payments/event-demo/reconcile'||b.action!=='retry_reconcile'))mistake('payment');
+    if(task==='A4'&&path.startsWith('/admin/stock-control/')&&path!=='/admin/stock-control/demo-3/sync')mistake('stock');
     if(path==='/admin/shops/baru/verify'&&b.status==='verified'){
       data['/admin/moderation'].shops.find(x=>x.id==='baru').verification_status='verified';
       queue.shops=0;goal('A2');return {message:'Toko terverifikasi.'};
@@ -127,7 +140,7 @@ const Study = (() => {
     if(path==='/auth/me')return signed?data[signed]:reject('Masuk dengan akun demo.');
     if(path==='/auth/login'){
       const selected=['pembeli','penjual','admin'].find(r=>data[r].email===b.email);
-      if(!selected||(role&&selected!==role)||b.password!=='AmbustDemo26')reject('Gunakan akun demo sesuai tugas.');
+      if(!selected||(role&&selected!==role)||b.password!=='AmbustDemo26')reject('Gunakan akun demo sesuai tugas.','login');
       if(selected==='admin'&&b.otp!=='260026'){
         document.getElementById('login-otp').value='260026';
         throw Object.assign(new Error('Kode simulasi telah diisi. Tekan Masuk sekali lagi.'),{data:{otp_required:true}});
@@ -147,7 +160,7 @@ const Study = (() => {
     }
     if(path==='/checkout')return checkout(b);
     if(path==='/vouchers/validate'){
-      if(b.code?.toUpperCase()!=='AMBUST50')reject('Kode demo tidak berlaku.');
+      if(b.code?.toUpperCase()!=='AMBUST50')reject('Kode demo tidak berlaku.','voucher');
       return {code:'AMBUST50',discount_amount:Math.min(100000,Math.floor(b.subtotal/2)),message:'Voucher digunakan.'};
     }
     if(path.startsWith('/wishlist/')){
@@ -159,7 +172,7 @@ const Study = (() => {
     const response=signed==='penjual'?seller(method,path,b):signed==='admin'?admin(path,b):undefined;
     return response||reject('Fitur ini berada di luar sesi uji. Kembali ke petunjuk tugas.');
   }
-  return {ready,role,task,first,user,request,goal,ordered:()=>checkedOut};
+  return {ready,role,task,first,user,request,goal,mistake,ordered:()=>checkedOut};
 })();
 const AmbustAPI={
   setCsrfToken(){},clearCsrf(){},

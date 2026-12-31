@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kelompokkan menu · Ambust</title><link rel="icon" href="/ambust.jpeg">
+<link rel="stylesheet" href="/study.css"><link rel="stylesheet" href="/sorting.css">
+<script src="/protocol.js" defer></script><script src="/sorting.js" defer></script></head>
+<body><main id="sort-app">
+<header><img src="/ambust.jpeg" alt="Ambust"><a href="/">Uji tugas Ambust</a></header>
+<section class="sort-intro" id="welcome">
+<div><p class="eyebrow">Card Sorting · UNPAB</p>
+<h1>Di mana kamu akan mencari fitur ini?</h1>
+<p>Bantu kami menyusun menu Ambust. Untuk setiap fitur, pilih satu tempat yang paling masuk akal menurutmu. Tidak ada jawaban benar atau salah.</p>
+<div class="tiles" aria-hidden="true"><span>Belanja</span><span>Pesanan</span><span>Akun</span><span>Toko saya</span><span>Bantuan</span></div></div>
+<div class="panel"><h2>12 kartu fitur</h2>
+<p>Kamu bisa memilih “Belum yakin” dan mengubah jawaban sebelum mengirim. Kegiatan ini terpisah dari uji tugas.</p>
+<label class="line">Perangkat<select id="device"><option>HP</option><option>Tablet</option><option>Komputer</option></select></label>
+<details><summary>Bagaimana data saya digunakan?</summary><p>Tim Ambust UNPAB menyimpan kode acak, pilihan kelompok, jenis perangkat dan waktu penerimaan untuk evaluasi menu. Tidak perlu memasukkan nama. Data tersimpan hingga dihapus pengelola. Untuk meminta penghapusan, berikan kode sesi kepada pengirim tautan.</p></details>
+<label class="consent"><input type="checkbox" id="agree"><span>Saya mengizinkan tim Ambust menyimpan hasil pengelompokan saya.</span></label>
+<button class="cta" disabled id="begin">Mulai mengelompokkan</button></div>
+</section>
+<section id="play" hidden>
+<div class="line"><p class="eyebrow" id="step"></p><button class="plain" id="back">Sebelumnya</button></div>
+<progress id="progress" value="0" max="12" aria-label="Kartu yang sudah dikelompokkan"></progress>
+<div class="panel sorting-card">
+<p>Di menu mana kamu akan mencari</p><h2 tabindex="-1" id="feature"></h2>
+</div>
+<div id="choices" role="group" aria-labelledby="feature"></div>
+<p class="helptext">Pilih satu menu untuk beralih ke kartu berikutnya.</p>
+</section>
+<section id="review" class="panel" hidden>
+<p class="eyebrow">12 dari 12 kartu</p><h2 tabindex="-1" id="review-title">Periksa pilihanmu</h2>
+<p>Kamu bisa mengganti kelompok di bawah ini sebelum mengirim.</p>
+<div id="answers"></div>
+<p class="err" id="problem" role="alert"></p>
+<button id="send" class="cta">Kirim hasil</button>
+</section>
+<button class="plain" id="leave" hidden>Batalkan sesi</button>
+<section class="panel" id="thanks" hidden><p class="eyebrow">Hasil terkirim</p><h2>Terima kasih sudah membantu!</h2><p>Simpan kode sesi ini untuk permintaan penghapusan.</p><p id="reference"></p>
+<div class="actions"><a href="/">Ikuti uji tugas Ambust</a><button id="another">Tutup sesi</button></div></section>
+</main></body></html>

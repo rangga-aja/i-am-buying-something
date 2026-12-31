@@ -7,10 +7,10 @@ import { randomBytes, createHash } from 'node:crypto';
 
 const token=randomBytes(32).toString('hex');
 const digest=createHash('sha256').update(token).digest('hex');
-const code='const ASSETS={},OWNER_DIGEST="'+digest+'";\n'+fs.readFileSync('study/worker.mjs','utf8');
+const code='const ASSETS={},OWNER_DIGEST="'+digest+'";\n'+fs.readFileSync('study/public/protocol.js','utf8')+'\n'+fs.readFileSync('study/worker.mjs','utf8');
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const db=new DatabaseSync(':memory:');
-db.exec(fs.readFileSync('drizzle/0000_study.sql','utf8'));
+for(const name of fs.readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+name,'utf8'));
 function prepare(sql,args=[]){
   const statement=db.prepare(sql);
   return {bind:(...values)=>prepare(sql,values),run:()=>statement.run(...args),all:()=>({results:statement.all(...args)})};
@@ -54,6 +54,51 @@ test('Keep old measurements distinct from participant-confirmed durations',async
   assert.equal(fresh.detik_target,1.2);
   assert.equal(rows.find(x=>x.tugas==='B1').versi,'P14-web-1');
 });
+test('Automatic errors are counted on V3 only and cannot be inflated via a posted total',async()=>{
+  const sample={...row,versi:'P14-web-3',tugas:'P2',tutorial:false,detik_target:null,
+    jenis_otomatis:{name:1,photo:2},kesalahan_otomatis:75};
+  for(const bad of [{name:-1},{password:1},{name:2.1},{sku:'X'},null]){
+    assert.equal((await post({...sample,jenis_otomatis:bad})).status,400);
+  }
+  const old=await list();
+  assert.equal((await post(sample)).status,200);
+  const data=await list();
+  const saved=data.find(x=>x.tugas==='P2');
+  assert.equal(saved.kesalahan_otomatis,3);
+  assert.equal(saved.kesalahan,null);
+  assert.deepEqual(data.filter(x=>x.tugas!=='P2'),old);
+  const {default:protocol}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('study/public/protocol.js','utf8')+'\nexport default Protocol;').toString('base64'));
+  const rate=protocol.rate([...data,{versi:'P14-web-3',kesalahan_otomatis:0}]);
+  assert.equal(rate.n,2);
+  assert.equal(rate.failures,1);
+  assert.equal(rate.label,'50%');
+  assert.equal(rate.events,3);
+});
+
+test('Card Sorting accepts one choice for each card and has independent private storage',async()=>{
+  const choices='search favorites cart checkout history tracking returns profile address help catalog stock'.split(' ');
+  const pilihan=Object.fromEntries(choices.map(id=>[id,'shopping']));
+  const response={peserta:row.peserta,izin:true,perangkat:'HP',pilihan};
+  const save=b=>request('/api/card-sorting',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify(b)});
+  const readSort=async()=>await (await request('/api/sort-results',{headers:owner})).json();
+  const existing=await list();
+  for(const patch of [{izin:false},{pilihan:{}},{pilihan:{...pilihan,help:'other'}},{pilihan:{...pilihan,extra:'help'}}]){
+    assert.equal((await save({...response,...patch})).status,400);
+  }
+  assert.equal((await save(response)).status,200);
+  assert.equal((await save(response)).status,200);
+  assert.equal((await request('/api/sort-results')).status,401);
+  const data=await readSort();
+  assert.equal(data.length,1);
+  assert.deepEqual(data[0].pilihan,pilihan);
+  const path='/api/sort-results?id='+row.peserta;
+  assert.equal((await request(path,{method:'DELETE'})).status,401);
+  assert.equal((await request(path,{method:'DELETE',headers:owner})).status,200);
+  assert.deepEqual(await readSort(),[]);
+  assert.deepEqual(await list(),existing);
+});
+
+
 test('Deleting one participant retains other sessions',async()=>{
   const other={...row,peserta:crypto.randomUUID(),tugas:'A2',bukti:true,hasil:'Mandiri',kesalahan:0};
   await post(other);

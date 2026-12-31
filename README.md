@@ -6,7 +6,7 @@ Ambust mempertemukan pembeli, mitra UMKM, dan admin melalui aplikasi web respons
 
 Gunakan [tautan peserta Ambust](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau buka [demo tanpa pencatatan](https://ambust-unpab.mr-p-0907.chatgpt.site/ambust). Setiap peran memiliki empat tugas. Akun demo diisi otomatis setelah peserta menekan **Mulai tugas**.
 
-Versi daring menggunakan antarmuka yang sama dengan aplikasi Rust, dengan transaksi simulasi yang terpisah per tugas di browser. Hanya hasil yang dikirim peserta masuk ke basis data studi. Baca [panduan pengelola P14](study/README.md) untuk cara membagikan tautan, membuka rekap, dan membaca batasan pengukuran.
+[Card Sorting](https://ambust-unpab.mr-p-0907.chatgpt.site/card-sorting) dapat diikuti secara terpisah dari uji tugas. Versi daring menggunakan antarmuka yang sama dengan aplikasi Rust, dengan transaksi simulasi yang terpisah per tugas di browser. Hanya hasil yang dikirim peserta masuk ke basis data studi. Baca [panduan pengelola P5 dan P14](study/README.md) untuk cara membagikan tautan, membuka rekap, dan membaca batasan pengukuran.
 
 ## Coba versi laporan
 

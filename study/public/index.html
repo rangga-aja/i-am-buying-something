@@ -2,10 +2,10 @@
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ambust · Uji kemudahan penggunaan</title><link rel="icon" href="/ambust.jpeg">
-<link rel="stylesheet" href="/study.css"><script src="/study.js" defer></script><script src="/tutorial.js" defer></script></head>
+<link rel="stylesheet" href="/study.css"><script src="/protocol.js" defer></script><script src="/study.js" defer></script><script src="/tutorial.js" defer></script></head>
 <body>
 <main id="home">
-<header><img src="/ambust.jpeg" alt="Ambust"><span>UNPAB &nbsp; / &nbsp; Sistem Informasi</span></header>
+<header><img src="/ambust.jpeg" alt="Ambust"><a href="/card-sorting">Card Sorting · Susun menu</a></header>
 <div class="layout">
 <section class="intro">
 <p class="eyebrow">Uji kemudahan penggunaan</p>
@@ -19,10 +19,10 @@
 <div id="roles" role="group" aria-label="Pilih peran"></div>
 <label class="line">Perangkat yang dipakai<select id="device"><option>HP</option><option>Tablet</option><option>Komputer</option></select></label>
 <details><summary>Data apa yang dicatat?</summary>
-<p>Tim Ambust UNPAB menyimpan kode acak, perangkat, peran, tugas, waktu, pencapaian, hasil, penggunaan tutorial dan masukanmu untuk evaluasi kuliah. Durasi dihitung sampai kamu menekan Selesai atau Akhiri tugas. Waktu di formulir tanggapan dikecualikan. Waktu deteksi target dicatat terpisah.</p>
+<p>Tim Ambust UNPAB menyimpan kode acak, perangkat, peran, tugas, waktu, pencapaian, hasil, jenis dan jumlah kesalahan yang terdeteksi otomatis, penggunaan tutorial dan masukanmu untuk evaluasi kuliah. Durasi dihitung sampai kamu menekan Selesai atau Akhiri tugas. Waktu di formulir tanggapan dikecualikan. Waktu deteksi target dicatat terpisah.</p>
 <p>Gunakan data contoh. Jangan masukkan nama, kontak, alamat asli atau kata sandi pribadi. Formulir demo, foto dan rekaman layar tidak dikirim ke tim. Hasil yang sudah dikirim tetap tersimpan sampai dihapus pengelola. Untuk meminta penghapusan, sampaikan kode sesi ke pengirim tautan.</p>
 </details>
-<label class="consent"><input type="checkbox" id="consent"><span>Saya bersedia mengikuti uji ini dan mengizinkan tim menyimpan hasil tugas saya.</span></label>
+<label class="consent"><input type="checkbox" id="consent"><span>Saya bersedia mengikuti uji ini dan mengizinkan tim menyimpan hasil tugas serta jumlah dan jenis kesalahan yang terdeteksi.</span></label>
 <button id="next" class="cta" disabled>Lihat tugas pertama <span>→</span></button>
 </section>
 <section class="panel" id="brief" hidden></section>
@@ -40,7 +40,10 @@
 <p id="step" class="eyebrow"></p><h2 id="question"></h2><p id="explain"></p>
 <label id="receipt" hidden>Resi pesanan yang dikirim<input id="tracking" autocomplete="off" placeholder="Salin atau ketik nomor resi"></label>
 <div id="achieved"><label>Bagaimana kamu menyelesaikannya?<select id="outcome" required><option value="">Pilih jawaban</option><option>Mandiri</option><option>Dengan bantuan</option><option>Tidak selesai</option></select></label></div>
-<label>Jumlah kesalahan menurutmu (opsional)<input type="number" id="errors" min="0" max="999" step="1" placeholder="Kosongkan jika tidak tahu"></label>
+<label>Berapa kali kamu merasa melakukan kesalahan?
+<select id="errors" required><option value="">Pilih jawaban</option><option value="0">Tidak ada</option><option value="1">1 kali</option><option value="2">2 kali</option><option value="3">3 kali</option><option value="4">4 kali</option><option value="more">5 kali atau lebih</option><option value="unknown">Tidak yakin</option></select></label>
+<label id="extra-errors" hidden>Jumlah kesalahan<input type="number" id="exact-errors" min="5" max="999" step="1" inputmode="numeric" required disabled></label>
+<p>Jawabanmu dicatat terpisah dari kesalahan yang terdeteksi otomatis.</p>
 <label>Catatan (opsional)<textarea id="comment" rows="3" maxlength="600" placeholder="Bagian yang sulit, kesalahan atau bantuan yang diterima. Tanpa data pribadi."></textarea></label>
 <p role="alert" id="warning"></p>
 <button class="cta" id="submit">Kirim hasil tugas</button>

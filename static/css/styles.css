@@ -2484,3 +2484,28 @@ table.data-table td:last-child { max-width: 355px; }
   #cart-checkout-layout > :first-child { grid-column: span 7; }
   #cart-checkout-layout > :last-child { grid-column: span 5; }
 }
+
+/* Compact product editor, shared by the Rust application and study. */
+#seller-product-form{display:grid;gap:15px;min-width:0;margin-top:10px}
+#seller-product-form .product-note{font-size:14px;line-height:1.5;margin:0;color:#495c76}
+#seller-product-form .form-group,#seller-product-form .two-col-inline{margin:0;min-width:0}
+#seller-product-form .two-col-inline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#seller-product-form input,#seller-product-form select,#seller-product-form textarea{font-size:16px;min-width:0;max-width:100%}
+#seller-product-form small{color:#54657f;display:block;font-size:13px;margin-top:4px}
+#seller-product-form .product-more{border:1px solid #d5deea;background:#f8fafe;border-radius:12px;padding:0 14px;min-width:0;overflow-wrap:anywhere}
+#seller-product-form .product-more summary{cursor:pointer;font-size:15px;font-weight:700;padding:13px 0;color:#102960}
+#seller-product-form .product-more[open]{padding-bottom:12px}
+#seller-product-form .product-more[open] .form-group{margin-top:10px}
+#seller-product-form .product-more fieldset{min-width:0;margin-top:14px}
+#seller-product-form .seo-url{overflow-wrap:anywhere;white-space:normal}
+#seller-product-form [aria-invalid="true"]{border:2px solid #b91c1c}
+#sp-feedback:not([hidden]){padding:10px 13px;font-size:15px;line-height:1.45;color:#982116;background:#fff0ec;border-radius:10px;margin:0}
+#sp-feedback.saved{background:#e6f6f0;color:#075c48}
+#seller-product-form .btn-row{display:flex;flex-wrap:wrap;margin:0;gap:10px}
+#sp-submit-btn{flex:1;min-height:46px}
+#sp-image-preview{width:88px;height:88px;object-fit:cover}
+#seller-product-form :is(input,select,summary,button){scroll-margin-top:140px}
+@media(max-width:370px){#seller-product-form .two-col-inline{grid-template-columns:1fr}}
+#seller-product-form .product-issue{margin-top:7px;font-size:14px;font-weight:700;line-height:1.4;color:#a21b15}
+#sp-sku{font-size:16px;letter-spacing:-.03em}
+#seller-product-form #sample{min-height:44px;background:#eef4ff;color:#0f265c}

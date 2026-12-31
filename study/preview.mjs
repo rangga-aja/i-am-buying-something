@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import './build.mjs';
 const {default:app}=await import('../target/study-preview/server/index.js');
 const db=new DatabaseSync(':memory:');
-db.exec(fs.readFileSync('drizzle/0000_study.sql','utf8'));
+for(const name of fs.readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+name,'utf8'));
 function query(sql,params=[]){
   const stmt=db.prepare(sql);
   return {bind:(...values)=>query(sql,values),all:()=>({results:stmt.all(...params)}),run:()=>stmt.run(...params)};

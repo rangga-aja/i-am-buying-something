@@ -114,3 +114,18 @@ td.notes{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anyw
 #tutorial{padding:8px 11px;font-size:13px;background:#fff3d5;color:#563100;border:0;border-radius:8px}
 #tutorial[aria-pressed=true]{max-width:95px}
 #hint{font-weight:700;color:#fff1cc;line-height:1.45;flex:1}
+
+.views button[aria-pressed=true]{background:var(--ink);color:white}
+#dashboard .metric{font-size:clamp(18px,2vw,24px);font-weight:800;color:var(--teal);letter-spacing:-.02em}
+#dashboard h2{margin-top:22px}
+#dashboard table{font-variant-numeric:tabular-nums}
+#dashboard th{background:#eef3fa}
+#dashboard tbody tr:hover{background:#f3f8ff}
+#dashboard :is(#rates,#summary,#sort-matrix) td:first-child{position:sticky;left:0;background:#f1f5fc;font-weight:700}
+#dashboard .line{margin:16px 0}
+#dashboard .actions{gap:8px}
+#dashboard button{font-size:14px}
+#dashboard .table{max-height:62vh;overscroll-behavior:contain}
+#dashboard th{position:sticky;top:0;z-index:1}
+#dashboard details p{font-size:15px}
+@media(max-width:600px){#dashboard .line select{max-width:60%}#dashboard .actions button{padding:10px}.views{display:grid;grid-template-columns:1fr 1fr}}

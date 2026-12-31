@@ -220,6 +220,73 @@ const SellerModule = (() => {
     }
   }
 
+  const sp=id=>document.getElementById('sp-'+id);
+  const productForm=document.getElementById('seller-product-form');
+  const manual=new Set();
+  let suffix='';
+  function clearProductState(editing=false){
+    manual.clear();
+    suffix=crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(5,'0').slice(-5);
+    sp('sku').readOnly=editing;
+    document.getElementById('sku-explain').textContent=editing?'Kode tetap untuk produk ini.':'Kode unik untuk stok.';
+    productForm.querySelectorAll('details').forEach(d=>d.open=false);
+    sp('feedback').hidden=true;
+    clearInvalid();
+  }
+  function clearInvalid(){
+    productForm.querySelectorAll('[aria-invalid="true"]').forEach(field=>{
+      field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');
+    });
+    productForm.querySelectorAll('.product-issue').forEach(el=>el.remove());
+  }
+  function productIssue(id,reason,message){
+    const field=sp(id);
+    const more=field.closest('details');
+    if(more)more.open=true;
+    clearInvalid();
+    const help=document.createElement('p');
+    help.className='product-issue';help.id='sp-error';help.setAttribute('role','alert');
+    help.textContent=message;
+    field.closest('.form-group').append(help);
+    field.setAttribute('aria-invalid','true');
+    field.setAttribute('aria-errormessage',help.id);
+    const focus=id==='image-file'&&document.getElementById('sample')||field;
+    focus.focus({preventScroll:true});focus.scrollIntoView({block:'center'});
+    productForm.dispatchEvent(new CustomEvent('product-issue',{detail:reason}));
+    return false;
+  }
+  function suggest(){
+    const name=sp('name').value.trim();
+    if(!sp('edit-id').value){
+      const stem=name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'produk';
+      const code=stem.slice(0,5).toUpperCase().replace(/-$/,'')+'-'+suffix;
+      if(!manual.has('sku'))sp('sku').value=name?code:'';
+      if(!manual.has('meta-title'))sp('meta-title').value=name;
+      if(!manual.has('slug'))sp('slug').value=name?stem+'-'+suffix.toLowerCase():'';
+    }
+    updateSeoPreview();
+  }
+  function checkProduct(){
+    if(sp('name').value.trim().length<3)return productIssue('name','name','Tulis nama produk minimal 3 karakter.');
+    if(sp('sku').value.trim().length<3)return productIssue('sku','sku','Gunakan SKU minimal 3 karakter, misalnya TAS-101.');
+    if(!sp('price').validity.valid)return productIssue('price','price','Tulis harga bulat minimal Rp100, tanpa titik.');
+    if(!sp('stock').validity.valid)return productIssue('stock','inventory','Isi stok dengan angka bulat 0 atau lebih.');
+    if(!sp('image-url').value&&!sp('edit-id').value)return productIssue('image-file','photo',document.getElementById('sample')?'Tekan Gunakan foto contoh.':'Pilih foto produk terlebih dahulu.');
+    if(!sp('meta-title').value.trim())return productIssue('meta-title','seo','Lengkapi judul pencarian.');
+    if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(sp('slug').value.trim()))return productIssue('slug','seo','Pakai huruf kecil, angka dan tanda hubung. Contoh tas-hijau.');
+    return true;
+  }
+  function bindProductForm(){
+    clearProductState();
+    productForm.addEventListener('input',e=>{
+      sp('feedback').hidden=true;
+      if(e.target.hasAttribute('aria-invalid'))clearInvalid();
+      if(['sp-sku','sp-meta-title','sp-slug'].includes(e.target.id))manual.add(e.target.id.slice(3));
+      if(e.target===sp('name'))suggest();
+    });
+    sp('image-url').addEventListener('change',()=>{clearInvalid();sp('feedback').hidden=true});
+  }
+
   function updateSeoPreview() {
     const title = document.getElementById('sp-meta-title').value.trim() || document.getElementById('sp-name').value.trim() || 'Judul Produk Anda · Ambust';
     const slug = (document.getElementById('sp-slug').value.trim() || 'nama-produk').toLowerCase().replace(/\s+/g, '-');
@@ -262,6 +329,7 @@ const SellerModule = (() => {
           let imgs = [];
           try { imgs = JSON.parse(p.images_json); } catch {}
           document.getElementById('seller-prod-form-title').textContent = `Edit Produk: ${p.sku}`;
+          clearProductState(true);
           document.getElementById('sp-edit-id').value = p.id;
           document.getElementById('sp-name').value = p.name;
           document.getElementById('sp-sku').value = p.sku;
@@ -480,6 +548,7 @@ const SellerModule = (() => {
   function bindEventsOnce() {
     if (initialized) return;
     initialized = true;
+    bindProductForm();
 
     document.querySelectorAll('[data-quick]').forEach(btn => {
       btn.onclick = () => {
@@ -501,6 +570,7 @@ const SellerModule = (() => {
       const st = Number(document.getElementById('sp-var-stock').value || 0);
       const delta = Number(document.getElementById('sp-var-delta').value || 0);
       if (!ch || st < 0) {
+        productForm.dispatchEvent(new CustomEvent('product-issue',{detail:'variant'}));
         AmbustApp.showToast('Isi nama opsi varian dan stok (>= 0).', 'error');
         return;
       }
@@ -518,10 +588,13 @@ const SellerModule = (() => {
       if (!f) return;
       const statusEl = document.getElementById('sp-upload-status');
       const previewEl = document.getElementById('sp-image-preview');
+      if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2097152)return productIssue('image-file','photo','Gunakan JPG, PNG atau WebP hingga 2 MB.');
+      sp('submit-btn').disabled=true;
       statusEl.textContent = 'Mengunggah foto produk…';
       try {
         const uploaded = await AmbustAPI.uploadFile(f);
-        document.getElementById('sp-image-url').value = uploaded.url;
+        sp('image-url').value = uploaded.url;
+        clearInvalid();
         statusEl.textContent = `Foto produk terunggah (${Math.round(uploaded.size / 1024)} KB).`;
         previewEl.src = uploaded.url;
         previewEl.classList.remove('hidden');
@@ -529,25 +602,27 @@ const SellerModule = (() => {
         AmbustApp.showToast('Foto produk berhasil diunggah.', 'success');
       } catch (err) {
         statusEl.textContent = err.message;
-        AmbustApp.triggerShake(e.currentTarget);
+        AmbustApp.triggerShake(sp('image-file'));
         AmbustApp.showToast(err.message, 'error');
-      }
+      } finally {sp('submit-btn').disabled=false}
     });
 
     document.getElementById('sp-reset-btn').addEventListener('click', () => {
       document.getElementById('seller-prod-form-title').textContent = 'Tambah Produk Baru';
       document.getElementById('sp-edit-id').value = '';
       document.getElementById('sp-image-url').value = '';
-      document.getElementById('sp-upload-status').textContent = 'Unggah foto produk untuk disimpan di peladen.';
+      document.getElementById('sp-upload-status').textContent = document.getElementById('sample')?'Pilih foto contoh tanpa membuka galeri.':'JPG, PNG atau WebP hingga 2 MB.';
       document.getElementById('sp-image-preview').classList.add('hidden');
       draftVariants = [];
       renderDraftVariants();
-      document.getElementById('seller-product-form').reset();
+      productForm.reset();
+      clearProductState();
       updateSeoPreview();
     });
 
     document.getElementById('seller-product-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if(sp('submit-btn').disabled||!checkProduct())return;
       const editId = document.getElementById('sp-edit-id').value;
       const btn = document.getElementById('sp-submit-btn');
       const body = {
@@ -573,8 +648,14 @@ const SellerModule = (() => {
               : await AmbustAPI.post('/seller/products', body);
             AmbustApp.showToast(res.message, 'success');
             document.getElementById('sp-reset-btn').click();
+            sp('feedback').textContent=body.name+' berhasil disimpan di katalog.';
+            sp('feedback').className='saved';sp('feedback').hidden=false;
             loadProducts();
           } catch (err) {
+            if(/SKU|slug/i.test(err.message)){
+              const field=/^slug/i.test(err.message)||editId?'slug':'sku';
+              return productIssue(field,'duplicate',err.message);
+            }
             AmbustApp.showToast(err.message, 'error');
             return false;
           }

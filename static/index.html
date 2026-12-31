@@ -607,21 +607,22 @@
 
         <div id="seller-tab-products" class="seller-tab hidden">
           <div class="page-header-row">
-            <h2>Katalog dan pengaturan SEO</h2>
+            <h2>Produk toko</h2>
           </div>
           <div class="two-col-grid">
             <div class="card-panel">
               <h3 id="seller-prod-form-title">Tambah Produk Baru</h3>
               <form id="seller-product-form" novalidate>
                 <input type="hidden" id="sp-edit-id" name="edit_id">
+                <p class="product-note">Isi nama, harga, stok, dan foto. Kode serta informasi pencarian dibuat otomatis dan bisa kamu ubah.</p>
                 <div class="form-group">
-                  <label for="sp-name">Nama Produk</label>
-                  <input type="text" id="sp-name" name="name" autocomplete="off" placeholder="Nama produk lengkap…" required>
+                  <label for="sp-name">Nama produk</label>
+                  <input type="text" id="sp-name" name="name" autocomplete="off" placeholder="Contoh: Tas Kanvas Medan" required>
                 </div>
                 <div class="two-col-inline">
                   <div class="form-group">
-                    <label for="sp-sku">Kode SKU</label>
-                    <input type="text" id="sp-sku" name="sku" autocomplete="off" spellcheck="false" placeholder="SKU-PRODUK-01" required>
+                    <label for="sp-sku">Kode produk (SKU)</label>
+                    <input type="text" id="sp-sku" aria-describedby="sku-explain" name="sku" autocomplete="off" spellcheck="false" placeholder="Otomatis" required><small id="sku-explain">Kode unik untuk stok.</small>
                   </div>
                   <div class="form-group">
                     <label for="sp-category">Kategori</label>
@@ -639,25 +640,46 @@
                 <div class="two-col-inline">
                   <div class="form-group">
                     <label for="sp-price">Harga (Rp)</label>
-                    <input type="number" id="sp-price" name="price" autocomplete="off" min="100" placeholder="50000" required>
+                    <input type="number" inputmode="numeric" id="sp-price" name="price" autocomplete="off" min="100" placeholder="50000" required>
                   </div>
                   <div class="form-group">
-                    <label for="sp-stock">Stok Awal</label>
-                    <input type="number" id="sp-stock" name="stock" autocomplete="off" min="0" placeholder="10" required>
+                    <label for="sp-stock">Stok awal</label>
+                    <input type="number" inputmode="numeric" id="sp-stock" name="stock" autocomplete="off" min="0" placeholder="10" required>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label for="sp-image-file">Foto Produk (JPG, PNG, atau WebP, maks. 2 MB)</label>
+                  <label for="sp-image-file">Foto produk</label>
                   <input type="file" id="sp-image-file" name="image_file" accept="image/jpeg,image/png,image/webp">
                   <input type="hidden" id="sp-image-url" name="image_url">
-                  <p id="sp-upload-status" class="muted-text mt-xs">Unggah foto produk untuk disimpan di peladen.</p>
+                  <p id="sp-upload-status" class="muted-text mt-xs">JPG, PNG atau WebP hingga 2 MB.</p>
                   <img id="sp-image-preview" src="" alt="Pratinjau foto produk" width="140" height="140" class="upload-preview-img hidden">
                 </div>
-                <div class="form-group">
-                  <label for="sp-desc">Deskripsi Produk</label>
+                <details class="product-more" id="sp-search">
+                  <summary>Judul dan alamat pencarian (SEO)</summary><p class="muted-text" id="sp-summary">Terisi dari nama produk.</p>
+                  <div class="form-group">
+                    <label for="sp-meta-title">Judul pencarian</label>
+                    <input type="text" id="sp-meta-title" name="meta_title" autocomplete="off" placeholder="Judul ramah mesin pencari…" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-slug">Alamat produk (slug)</label>
+                    <input type="text" id="sp-slug" name="slug" autocomplete="off" spellcheck="false" placeholder="nama-produk-anda" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sp-keywords">Kata Kunci Pencarian</label>
+                    <input type="text" id="sp-keywords" name="seo_keywords" autocomplete="off" placeholder="kata kunci relevan…">
+                  </div>
+                  <div class="seo-snippet-preview">
+                    <div class="seo-url" id="seo-preview-url">https://ambust.id/p/nama-produk</div>
+                    <div class="seo-title" id="seo-preview-title">Judul Produk Anda · Ambust</div>
+                    <div class="seo-desc" id="seo-preview-desc">Deskripsi singkat produk untuk hasil pencarian.</div>
+                  </div>
+                </details>
+                <details class="product-more"><summary>Deskripsi dan varian (opsional)</summary>
+<div class="form-group">
+                  <label for="sp-desc">Deskripsi produk</label>
                   <textarea id="sp-desc" name="description" autocomplete="off" rows="2" placeholder="Detail bahan, ukuran, dan keunggulan produk…"></textarea>
                 </div>
-                <fieldset class="seo-fieldset">
+<fieldset class="seo-fieldset">
                   <legend>Varian Opsional (Jika Ada)</legend>
                   <div class="two-col-inline">
                     <div class="form-group">
@@ -681,30 +703,11 @@
                   </div>
                   <button type="button" id="sp-add-var-btn" class="btn-outline">+ Tambah Varian</button>
                   <div id="sp-variants-preview" class="stack-list mt-xs"></div>
-                </fieldset>
-                <fieldset class="seo-fieldset">
-                  <legend>Panel SEO On-Page &amp; Live Preview</legend>
-                  <div class="form-group">
-                    <label for="sp-meta-title">Meta Title</label>
-                    <input type="text" id="sp-meta-title" name="meta_title" autocomplete="off" placeholder="Judul ramah mesin pencari…" required>
-                  </div>
-                  <div class="form-group">
-                    <label for="sp-slug">Slug URL</label>
-                    <input type="text" id="sp-slug" name="slug" autocomplete="off" spellcheck="false" placeholder="nama-produk-anda" required>
-                  </div>
-                  <div class="form-group">
-                    <label for="sp-keywords">Kata Kunci Pencarian</label>
-                    <input type="text" id="sp-keywords" name="seo_keywords" autocomplete="off" placeholder="kata kunci relevan…">
-                  </div>
-                  <div class="seo-snippet-preview">
-                    <div class="seo-url" id="seo-preview-url">https://ambust.id/p/nama-produk</div>
-                    <div class="seo-title" id="seo-preview-title">Judul Produk Anda · Ambust</div>
-                    <div class="seo-desc" id="seo-preview-desc">Deskripsi singkat produk untuk hasil pencarian.</div>
-                  </div>
-                </fieldset>
+                </fieldset></details>
+                <p id="sp-feedback" role="status" hidden></p>
                 <div class="btn-row">
                   <button type="submit" id="sp-submit-btn" class="btn-cta">Simpan Produk</button>
-                  <button type="button" id="sp-reset-btn" class="btn-outline">Reset</button>
+                  <button type="button" id="sp-reset-btn" class="btn-outline">Kosongkan</button>
                 </div>
               </form>
             </div>

@@ -1,8 +1,27 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ambust · Rekap privat</title><link rel="stylesheet" href="/study.css"><link rel="icon" href="/ambust.jpeg"><script src="/hasil.js" defer></script></head>
-<body><main><header><img src="/ambust.jpeg" alt="Ambust"><span>Pengelola · P14</span></header>
-<section class="panel"><p class="eyebrow">Usability testing</p><h1>Hasil tugas</h1>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ambust · Rekap privat</title><link rel="stylesheet" href="/study.css"><link rel="icon" href="/ambust.jpeg"><script src="/protocol.js" defer></script><script src="/hasil.js" defer></script></head>
+<body><main><header><img src="/ambust.jpeg" alt="Ambust"><span>Pengelola · P14 dan P5</span></header>
+<section class="panel"><p class="eyebrow">Usability testing</p><h1>Hasil pengujian</h1>
 <p id="status" role="status">Memeriksa akses…</p>
-<div id="dashboard" hidden><div class="actions"><a href="/qr" target="_blank" rel="noopener">Unduh QR peserta</a><button id="refresh">Muat ulang</button><button id="csv" class="cta">Unduh CSV</button><button id="json">Unduh JSON</button><button id="exit">Kunci rekap</button></div>
-<h2>Ringkasan per tugas</h2><p>Durasi baru dihitung dari layar siap sampai peserta menekan Selesai, di luar waktu mengisi tanggapan. Kolom lama memakai timer otomatis versi sebelumnya. Hanya percobaan terkirim. Tingkat selesai menghitung mandiri dan dengan bantuan. Waktu rata-rata hanya untuk tugas selesai. Kesalahan dan bantuan dilaporkan sendiri. Tanda pisah menunjukkan data kosong.</p>
+<div id="dashboard" hidden><div class="actions views"><button id="tasks-tab" aria-pressed="true">Uji tugas</button><button id="sort-tab" aria-pressed="false">Card Sorting</button></div><div class="actions"><a href="/qr" target="_blank" rel="noopener">Unduh QR peserta</a><button id="refresh">Muat ulang</button><button id="csv" class="cta">Unduh CSV</button><button id="json">Unduh JSON</button><button id="sort-csv" class="cta" hidden disabled>Unduh CSV kartu</button><button id="sort-json" hidden disabled>Unduh JSON kartu</button><button id="exit">Kunci rekap</button></div>
+<section id="tasks-panel">
+<h2>Tingkat kesalahan otomatis</h2>
+<p id="auto-rate" class="metric"></p>
+<p id="coverage"></p>
+<details><summary>Cara membaca pengukuran</summary>
+<p>Persentase percobaan dengan setidaknya satu kesalahan terdeteksi, dari semua percobaan terkirim yang memakai pencatatan otomatis (V3). Satu percobaan tetap dihitung sekali meski ada beberapa kejadian. Hasil V1 dan V2 tidak masuk penyebut.</p>
+<p>Yang terdeteksi mencakup validasi formulir, ketidaksesuaian tindakan tertentu dengan tugas, SKU dan resi yang salah. Sistem tidak mendeteksi semua kebingungan atau salah klik. Membuka tutorial, tantangan kode admin, gangguan jaringan dan tidak menyelesaikan tugas tidak otomatis dihitung sebagai kesalahan.</p>
+<p>Durasi V2 dan V3 dihitung sampai peserta menekan Selesai, di luar waktu tanggapan. V1 berhenti otomatis pada sasaran. Rerata waktu hanya untuk tugas selesai. Angka mandiri dan dibantu masuk tingkat penyelesaian. Tanda pisah berarti data tidak tersedia.</p></details>
+<div class="table" id="rates"></div>
+<details><summary>Jenis kesalahan per tugas</summary><div class="table" id="breakdown"></div></details>
+<h2>Ringkasan tugas</h2>
+<label class="line">Kelompok hasil<select id="version"><option value="">Semua versi</option><option value="3">V3 · Otomatis</option><option value="2">V2 · Timer baru</option><option value="1">V1 · Timer awal</option></select></label>
+<p>Filter berlaku untuk ringkasan tugas dan catatan di bawah. Ekspor mencakup semua versi.</p>
+
 <div class="table" id="summary"></div>
-<h2>Catatan peserta</h2><p>Geser tabel untuk membaca semua kolom. Hapus sesi hanya atas permintaan peserta atau untuk membersihkan uji teknis.</p><div class="table" id="rows"></div></div></section></main></body></html>
+<h2>Catatan peserta</h2><p>Geser tabel untuk membaca semua kolom. Hapus sesi hanya atas permintaan peserta atau untuk membersihkan uji teknis.</p><div class="table" id="rows"></div></section>
+<section hidden id="sorting-panel"><h2>Pengelompokan menu</h2>
+<p class="metric" id="sort-count" role="status"></p>
+<p>Setiap sesi memilih satu kelompok untuk tiap kartu. Persentase menunjukkan bagian suara terbanyak dari semua sesi, termasuk “Belum yakin”. Seri berarti lebih dari satu pilihan memiliki jumlah tertinggi.</p>
+<div class="actions"><a href="/card-sorting" target="_blank" rel="noopener">Buka tautan peserta Card Sorting</a></div>
+<div id="sort-matrix" class="table"></div><h2>Jawaban per sesi</h2>
+<p>Geser tabel untuk melihat semua kartu. Penghapusan hanya berlaku untuk sesi Card Sorting yang dipilih.</p><div class="table" id="sort-rows"></div></section></div></section></main></body></html>

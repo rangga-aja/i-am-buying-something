@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS card_sorts (
+  participant TEXT PRIMARY KEY,
+  received TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  record TEXT NOT NULL
+);

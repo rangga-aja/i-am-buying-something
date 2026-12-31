@@ -18,6 +18,7 @@ for(const dir of ['static','study/public']) {
       url='/ambust';
       data=data.replace('</head>','<link rel="stylesheet" href="/demo.css"></head>').replace('</body>','<script src="/connect.js"></script></body>');
     }else if(url==='/index.html')url='/';
+    if(url==='/sorting.html')url='/card-sorting';
     if(url==='/qr.html')url='/qr';
     if(url==='/hasil.html')url='/hasil';
     bundle[url]=[type,data,binary];
@@ -31,5 +32,5 @@ if(out==='dist'){
   fs.mkdirSync(out+'/.openai',{recursive:true});
   fs.copyFileSync('.openai/hosting.json',out+'/.openai/hosting.json');
 }
-fs.writeFileSync(out+'/server/index.js','const OWNER_DIGEST='+JSON.stringify(digest)+';\nconst ASSETS='+JSON.stringify(bundle)+';\n'+read('study/worker.mjs'));
+fs.writeFileSync(out+'/server/index.js','const OWNER_DIGEST='+JSON.stringify(digest)+';\nconst ASSETS='+JSON.stringify(bundle)+';\n'+read('study/public/protocol.js')+'\n'+read('study/worker.mjs'));
 console.log('Built',Object.keys(bundle).length,'routes');

@@ -40,12 +40,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const sample=document.createElement('button');
   sample.type='button';sample.id='sample';sample.textContent='Gunakan foto contoh';sample.className='btn-outline';
   byId('sp-image-file').before(sample);
+  if(task==='P2')byId('sp-image-file').hidden=true;
   byId('sp-upload-status').textContent='Foto hanya diproses di tab ini. Gunakan gambar contoh.';
   sample.onclick=()=>{
     byId('sp-image-url').value='/images/product-4.webp';
     byId('sp-image-preview').src='/images/product-4.webp';
     byId('sp-image-preview').classList.remove('hidden');
     byId('sp-upload-status').textContent='Foto contoh dipilih.';
+    byId('sp-image-url').dispatchEvent(new Event('change'));
   };
   if(!role){
     demo.open=true;
@@ -53,6 +55,27 @@ document.addEventListener('DOMContentLoaded',async()=>{
     strip.className='demo-free';
     strip.innerHTML='Demo Ambust · Data simulasi di tab ini. <a href="/">Ikuti uji tugas</a>';
     document.body.prepend(strip);
+  }
+  if(role){
+    // A native submit can emit several invalid events, one for each invalid field.
+    // Record only the first one for each attempted submission.
+    let invalid=false;
+    document.addEventListener('invalid',e=>{
+      if(invalid)return;
+      const form=e.target.form?.id;
+      const reason=form==='filters'?'invalid':form==='checkout-form'?'address':
+        form==='seller-stock-form'?(e.target.id==='stock-sku-input'?'sku':'inventory'):null;
+      if(!reason)return;
+      invalid=true;setTimeout(()=>invalid=false,0);Study.mistake(reason);
+    },true);
+    byId('seller-product-form').addEventListener('product-issue',e=>{
+      if(task==='P2')Study.mistake(e.detail);
+    });
+    byId('filters').addEventListener('submit',()=>{
+      const min=Number(byId('filter-min-price').value),max=Number(byId('filter-max-price').value);
+      if(task==='B2'&&(max!==300000||min>max))Study.mistake('filter');
+    });
+    byId('checkout-form').addEventListener('voucher-missing',()=>Study.mistake('voucher'));
   }
   send({ready:task});
 });

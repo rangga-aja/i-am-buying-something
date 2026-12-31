@@ -10,7 +10,7 @@ const tasks={
   B3:['Siapkan keranjang','Masukkan dua unit Headphone Wireless Aura Pro varian Standar ke keranjang.'],
   B4:['Buat pesanan dan cari resi','Pesan isi keranjang dengan alamat contoh. Temukan resi pesanan berstatus dikirim, lalu masukkan resi itu di Akhiri tugas.'],
   P1:['Buka ringkasan toko','Masuk sebagai penjual menggunakan akun yang terisi dan periksa ringkasan toko MAD PIXELS.'],
-  P2:['Tambahkan produk','Buat satu produk contoh. Isi SKU, harga, stok, judul SEO dan slug unik. Pakai tombol Gunakan foto contoh.'],
+  P2:['Tambahkan produk','Isi nama produk, harga dan stok. Pilih Gunakan foto contoh lalu simpan. SKU dan data pencarian terisi otomatis.'],
   P3:['Cocokkan stok','Sesuaikan stok AMB-003 dengan jumlah fisik 10 unit. Gunakan input SKU manual dan periksa riwayat.'],
   P4:['Kirim pesanan','Kirim satu pesanan yang telah dibayar menggunakan resi contoh AMBUST-9999.'],
   A1:['Periksa peringatan','Masuk sebagai admin. Setelah kode simulasi terisi, lanjutkan masuk. Buka satu peringatan aktif di Perlu ditinjau.'],
@@ -32,6 +32,16 @@ $('response').addEventListener('close',()=>{
 });
 const market=$('market');
 const submit=$('submit');
+let events={};
+function countError(reason){
+  if(active&&!success&&Object.hasOwn(Protocol.errors[code()],reason))
+    events[reason]=(events[reason]||0)+1;
+}
+$('errors').onchange=()=>{
+  const more=$('errors').value==='more';
+  $('extra-errors').hidden=!more;
+  $('exact-errors').disabled=!more;
+};
 const buttons=[...Object.entries(roles)].map(([role,[,name,desc,icon]])=>{
   const b=document.createElement('button');b.className='role';b.dataset.role=role;
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon+'"/></svg><strong>'+name+'<small>'+desc+'</small></strong>';
@@ -43,7 +53,7 @@ $('device').value=innerWidth<660?'HP':innerWidth<1050?'Tablet':'Komputer';
 $('consent').onchange=()=>{$('next').disabled=!$('consent').checked};
 $('next').onclick=()=>{
   if(!$('consent').checked)return;
-  s={id:crypto.randomUUID(),role:choice,device:$('device').value,n:1};save();brief();
+  s={id:crypto.randomUUID(),role:choice,device:$('device').value,n:1,measurement:3};save();brief();
 };
 function reset(){
   if(s.pending||!confirm('Tutup sesi ini? Hasil yang sudah dikirim tetap tersimpan.'))return;
@@ -59,7 +69,7 @@ function brief(){
     panel.innerHTML='<h2>Hasil belum terkirim</h2><p>Periksa koneksi lalu coba lagi. Jangan tutup tab ini sebelum berhasil.</p><button class="cta" id="retry">Kirim ulang</button>';
     $('retry').onclick=sync;
   }else if(s.n>4){
-    panel.innerHTML='<p class="eyebrow">'+role+' · 4 dari 4</p><h2>Terima kasih!</h2><p>Semua hasil tugas sudah dikirim. Kamu boleh menutup tab ini. Simpan kode sesi jika ingin meminta penghapusan hasil.</p><p class="code">'+s.id+'</p><button id="reset" class="plain">Tutup sesi</button>';
+    panel.innerHTML='<p class="eyebrow">'+role+' · 4 dari 4</p><h2>Terima kasih!</h2><p>Semua hasil tugas sudah dikirim. Kamu boleh menutup tab ini. Simpan kode sesi jika ingin meminta penghapusan hasil.</p><p class="code">'+s.id+'</p><div class="actions"><a href="/card-sorting">Ikuti Card Sorting (opsional)</a></div><button id="reset" class="plain">Tutup sesi</button>';
   }else{
     const [title,text]=tasks[code()];
     panel.innerHTML='<p class="eyebrow">'+role+' · Tugas '+s.n+' dari 4</p><progress max="4" value="'+(s.n-1)+'"></progress><h2>'+title+'</h2><p class="task">'+text+'</p><p>'+(s.interrupted?'Tugas sebelumnya terputus dan belum dikirim. Mulai ulang tugas ini. ':s.n>1?'Hasil sebelumnya sudah dikirim. Kamu masuk otomatis ke akun demo. ':'Email dan kata sandi demo sudah disiapkan. ')+'Waktu dimulai saat Ambust siap. Tekan Selesai setelah memeriksa hasil tugas. Setiap tugas memakai data contoh terpisah. Bingung? Tekan Tunjukkan caranya untuk melihat sorotan. Penggunaan tutorial dihitung sebagai bantuan.</p><button class="cta" id="start">Mulai tugas <span>→</span></button><button class="plain" id="reset">Berhenti atau ganti peran</button>';
@@ -69,8 +79,10 @@ function brief(){
   window.scrollTo(0,0);
 }
 function start(){
+  if(s.measurement!==3&&!confirm('Sesi diperbarui. Izinkan pencatatan otomatis jenis dan jumlah kesalahan untuk tugas berikutnya?'))return;
+  s.measurement=3;events={};
   s.interrupted=true;save();active=false;success=false;ended=0;started=0;
-  guide.reset();$('answer').reset();$('notice').hidden=true;$('tip').hidden=false;$('info').setAttribute('aria-expanded','true');
+  guide.reset();$('answer').reset();$('errors').onchange();$('notice').hidden=true;$('tip').hidden=false;$('info').setAttribute('aria-expanded','true');
   $('info').textContent=code()+' · Petunjuk';$('tip').textContent=tasks[code()][1];
   $('home').hidden=true;$('work').hidden=false;$('time').textContent='--:--';$('finish').textContent='Kembali';
   market.src='/ambust?t='+code();
@@ -78,6 +90,8 @@ function start(){
 $('info').onclick=()=>{$('tip').hidden=!$('tip').hidden;$('info').setAttribute('aria-expanded',String(!$('tip').hidden))};
 addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==market.contentWindow||!s||$('work').hidden)return;
+  if(!e.data)return;
+  if(e.data.task===code()&&typeof e.data.mistake==='string')countError(e.data.mistake);
   if(e.data.ready===code()&&!active){
     started=performance.now();s.stamp=new Date().toISOString();active=true;
     $('finish').textContent='Akhiri tugas';$('time').textContent='00:00';
@@ -119,13 +133,14 @@ $('answer').onsubmit=e=>{
   e.preventDefault();
   const result=$('achieved').hidden?'Tidak selesai':$('outcome').value;
   if(!$('receipt').hidden&&result!=='Tidak selesai'&&$('tracking').value.trim().toUpperCase()!=='AMB-728461'){
+    countError('receipt');
     $('warning').textContent='Resi belum cocok. Periksa kembali pesanan berstatus dikirim.';return;
   }
   const seconds=paused;
   if(seconds>86400){$('warning').textContent='Sesi lebih dari sehari. Muat ulang untuk mengulang tugas.';return;}
   submit.disabled=true;
-  s.pending={tutorial:guide.used(),versi:'P14-web-2',detik_target:success?ended:null,peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
-    hasil:result,bukti:success||result!=='Tidak selesai',kesalahan:$('errors').value===''?null:Number($('errors').value),catatan:$('comment').value.trim()};
+  s.pending={tutorial:guide.used(),versi:'P14-web-3',jenis_otomatis:events,detik_target:success?ended:null,peserta:s.id,tugas:code(),perangkat:s.device,izin:true,mulai:s.stamp,detik:seconds,
+    hasil:result,bukti:success||result!=='Tidak selesai',kesalahan:$('errors').value==='unknown'?null:Number($('errors').value==='more'?$('exact-errors').value:$('errors').value),catatan:$('comment').value.trim()};
   save();active=false;$('response').close();market.src='about:blank';brief();sync();
 };
 let saving=false;
