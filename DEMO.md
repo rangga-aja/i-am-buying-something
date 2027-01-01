@@ -1,5 +1,21 @@
 # Ambust | Panduan demo dan pengujian
 
+## Demo daring untuk peninjauan
+
+[Buka Ambust](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau langsung masuk melalui salah satu tautan berikut. Demo ini bebas dijelajahi tanpa urutan tugas dan tidak mengirim hasil observasi.
+
+| Peran | Contoh kegiatan |
+| --- | --- |
+| [Pembeli](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=pembeli) | Cari produk, pilih varian, lalu coba pembayaran QR. |
+| [Penjual](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=penjual) | Tambah produk dengan foto contoh dan perbarui stok. |
+| [Admin](https://ambust-unpab.mr-p-0907.chatgpt.site/?peran=admin) | Tinjau verifikasi toko dan status transaksi. |
+
+[Unduh QR akses demo](https://ambust-unpab.mr-p-0907.chatgpt.site/qr). QR pembayaran dibuat terpisah saat pembeli memilih **E-Wallet** dan melanjutkan checkout. Biarkan tab checkout terbuka, pindai dengan kamera HP, lalu buka tautan yang muncul. Jika menggunakan satu perangkat, pilih **Bayar di perangkat ini**. Setelah konfirmasi, kembali ke tab checkout untuk melihat pesanan. Kode berlaku 10 menit dan tidak memindahkan uang.
+
+Gunakan data contoh. Pilih **Keluar** untuk berganti peran. Data demo di tab akan diatur ulang saat halaman dimuat kembali. Hasil pengujian pada laporan berasal dari tahap evaluasi sebelum demo bebas diterbitkan.
+
+## Aplikasi Rust lokal
+
 ## Menjalankan demo lokal
 
 Untuk paket Windows, ekstrak seluruh ZIP ke folder yang bisa ditulis, lalu klik dua kali **Mulai Ambust.cmd**. Biarkan terminal terbuka selama presentasi. Buka [Ambust di komputer ini](http://127.0.0.1:3100). Tekan Ctrl+C di terminal untuk menghentikan server.
