@@ -16,8 +16,9 @@ for(const dir of ['static','study/public']) {
     let data=binary?fs.readFileSync(file).toString('base64'):read(file);
     if(dir==='static'&&url==='/index.html') {
       url='/ambust';
-      data=data.replace('</head>','<link rel="stylesheet" href="/demo.css"></head>').replace('</body>','<script src="/connect.js"></script></body>');
+      data=data.replace('</head>','<link rel="stylesheet" href="/demo.css"></head>').replace('</body>','<script src="/qrcode.js"></script><script src="/payment.js"></script><script src="/connect.js"></script></body>');
     }else if(url==='/index.html')url='/';
+    if(url==='/payment.html')url='/bayar';
     if(url==='/sorting.html')url='/card-sorting';
     if(url==='/qr.html')url='/qr';
     if(url==='/hasil.html')url='/hasil';

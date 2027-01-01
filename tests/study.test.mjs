@@ -108,5 +108,21 @@ test('Deleting one participant retains other sessions',async()=>{
   assert.equal(rows[0].peserta,other.peserta);
   assert.equal(rows[0].kesalahan,0);
   assert.equal(rows[0].peran,'Admin');
-  db.close();
+
 });
+
+test('Demo QR isolates amounts, repeat scans and expired links',async()=>{
+ const post={method:'POST',headers:{origin:base}};
+ const path='/api/demo-payment?';
+ const create=async amount=>(await (await request(path+'amount='+amount,post)).json()).id;
+ assert.equal((await request(path+'amount=-1',post)).status,400);
+ const id=await create(12345),second=await create(800);
+ const url=path+'id='+id;
+ assert.equal((await request(url,{method:'POST',headers:{origin:'https://elsewhere.test'}})).status,403);
+ assert.equal((await (await request(url)).json()).paid,0);
+ for(let i=0;i<2;i++)assert.deepEqual(await (await request(url,post)).json(),{paid:1,amount:12345});
+ assert.equal((await (await request(path+'id='+second)).json()).paid,0);
+ db.prepare('UPDATE demo_payments SET expires=0 WHERE id=?').run(id);
+ assert.equal((await request(url,post)).status,410);
+});
+test.after(()=>db.close());

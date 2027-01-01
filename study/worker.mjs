@@ -38,6 +38,26 @@ export default {
   async fetch(req,env){
     const url=new URL(req.url),p=url.pathname,method=req.method;
     try {
+      if(p==='/api/demo-payment'){
+        const now=Date.now();
+        const id=url.searchParams.get('id');
+        if(method==='POST'){
+          if(req.headers.get('origin')!==url.origin)return json({},403);
+          if(!id){
+            const amount=Number(url.searchParams.get('amount'));
+            if(!Number.isSafeInteger(amount)||amount<1||amount>1e12)return invalid();
+            const key=crypto.randomUUID();
+            await env.DB.prepare('DELETE FROM demo_payments WHERE expires<=?').bind(now).run();
+            await env.DB.prepare('INSERT INTO demo_payments(id,amount,expires) VALUES(?,?,?)').bind(key,amount,now+600000).run();
+            return json({id:key});
+          }
+          if(!uuid(id))return invalid();
+          await env.DB.prepare('UPDATE demo_payments SET paid=1 WHERE id=? AND expires>? AND paid=0').bind(id,now).run();
+        }
+        if(!uuid(id)||!['GET','POST'].includes(method))return invalid();
+        const {results}=await env.DB.prepare('SELECT amount,paid FROM demo_payments WHERE id=? AND expires>?').bind(id,now).all();
+        return results.length?json(results[0]):json({error:'Kode kedaluwarsa.'},410);
+      }
       const sort=p==='/api/card-sorting';
       if((p==='/api/observasi'||sort)&&method==='POST'){
         if(req.headers.get('origin')&&req.headers.get('origin')!==url.origin)return json({},403);
@@ -68,8 +88,9 @@ export default {
         }
         return invalid();
       }
-      if(!['GET','HEAD'].includes(method)||!Object.hasOwn(ASSETS,p))return json({error:'Tidak ditemukan.'},404);
-      const [type,content,binary]=ASSETS[p];
+      const page=p==='/'?'/ambust':p;
+      if(!['GET','HEAD'].includes(method)||!Object.hasOwn(ASSETS,page))return json({error:'Tidak ditemukan.'},404);
+      const [type,content,binary]=ASSETS[page];
       const headers={...common,'Content-Type':type+(binary?'':'; charset=utf-8'),'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'"};
       if(binary)headers['Cache-Control']='public,max-age=86400';
       return new Response(method==='HEAD'?null:binary?Uint8Array.from(atob(content),x=>x.charCodeAt(0)):content,{headers});

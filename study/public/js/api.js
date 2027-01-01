@@ -1,22 +1,11 @@
-// Browser-only business data for each usability task. Never used by the Rust server.
+// Hosted sandbox only. Production Rust endpoints are not used here.
 const Study = (() => {
-  const task = new URLSearchParams(location.search).get('t') || '';
-  const role = { B:'pembeli', P:'penjual', A:'admin' }[task[0]];
-  const first = task.endsWith('1');
-  let signed = first ? null : role;
-  const user = () => signed;
-  let data, checkedOut = false;
-  function goal(code) {
-    if (task === code && parent !== window) parent.postMessage({goal:code}, location.origin);
-  }
-  function mistake(reason) {
-    if(task&&reason&&window!==parent)parent.postMessage({task,mistake:reason},location.origin);
-  }
-  function reject(msg,reason) { mistake(reason);throw new Error(msg); }
+  let signed=null,data;
+  const messages=[];
+  function reject(msg){throw Error(msg)}
   const now = () => new Date().toISOString();
   const ready = fetch('/fixtures.json').then(r => r.json()).then(seed => {
     data = seed;
-    // Independent initial states let later tasks proceed even after a skipped task.
     const sent=structuredClone(data['/orders'].orders[0]);
     Object.assign(sent.order,{id:'sent',order_code:'AMB-KIRIM-02',order_status:'dikirim',tracking_number:'AMB-728461',payment_status:'paid'});
     data['/orders'].orders.unshift(sent);
@@ -24,7 +13,6 @@ const Study = (() => {
     Object.assign(paid.order,{id:'paid',order_code:'AMB-LUNAS-03',order_status:'diproses',tracking_number:null});
     data['/seller/orders'].orders.unshift({...paid,buyer_name:data.pembeli.name});
     data['/seller/dashboard'].new_orders=1;
-    if(task==='B4')addCart({product_id:'demo-1',variant_id:'AMB-001-0',quantity:2});
   });
 
   function products(q) {
@@ -37,14 +25,12 @@ const Study = (() => {
     if(q.sort==='price_asc')items.sort((a,b)=>a.price-b.price);
     if(q.sort==='price_desc')items.sort((a,b)=>b.price-a.price);
     if(q.sort==='newest')items.reverse();
-    if(q.category==='Elektronik'&&max===300000&&items.some(p=>p.id==='demo-5'))goal('B2');
     return {...catalog,products:items,total:items.length};
   }
   function updateCart(){
     const c=data['/cart'];
     c.total_items=c.items.reduce((n,i)=>n+i.quantity,0);
     c.subtotal=c.items.reduce((n,i)=>n+i.quantity*i.unit_price,0);
-    if(c.items.some(i=>i.product_id==='demo-1'&&i.variant_id==='AMB-001-0'&&i.quantity===2))goal('B3');
     return c;
   }
   function addCart(b){
@@ -54,32 +40,36 @@ const Study = (() => {
     const previous=items.find(i=>i.product_id===p.id&&i.variant_id===b.variant_id);
     if(variants.length&&!v)reject('Pilih varian dahulu.','variant');
     if((previous?.quantity||0)+b.quantity>(v?.stock??p.stock))reject('Stok tidak cukup.','stock');
-    if(task==='B3'){
-      if(p.id!=='demo-1'||b.variant_id!=='AMB-001-0')mistake('variant');
-      else if((previous?.quantity||0)+b.quantity>2)mistake('quantity');
-    }
+
     if(previous)previous.quantity+=b.quantity;
     else items.push({...b,id:crypto.randomUUID(),product_name:p.name,shop_id:p.shop_id,shop_name:p.shop_name,shop_city:p.shop_city,
       available_stock:v?.stock??p.stock,character_option:v?.character_option,side_option:v?.side_option,
       image_url:JSON.parse(p.images_json)[0],unit_price:p.price+(v?.price_delta||0)});
     return updateCart();
   }
-  function checkout(b){
+  async function checkout(b){
     const cart=data['/cart'];
     if(!cart.items.length||b.shipping_address.length<8)reject('Isi alamat contoh minimal delapan karakter.','address');
     const discount=b.voucher_code?Math.min(100000,Math.floor(cart.subtotal/2)):0;
     const shipping=b.shipping_cost*new Set(cart.items.map(i=>i.shop_id)).size;
-    const order={...b,id:crypto.randomUUID(),order_code:'AMB-UJI-'+String(Date.now()).slice(-5),created_at:now(),payment_status:'paid',
+    const total=cart.subtotal+shipping-discount;
+    if(b.payment_method==='E-Wallet')await waitForDemoPayment(total);
+    const order={...b,id:crypto.randomUUID(),order_code:'AMB-DEMO-'+String(Date.now()).slice(-5),created_at:now(),payment_status:'paid',
       escrow_status:'held',order_status:'diproses',shipping_cost:shipping,subtotal:cart.subtotal,
       discount_amount:discount,total_amount:cart.subtotal+shipping-discount};
     data['/orders'].orders.unshift({order,shop_name:cart.items[0].shop_name,items:cart.items.map(i=>({...i,variant_label:i.character_option||''}))});
-    cart.items=[];updateCart();checkedOut=true;
-    return {message:'Pesanan simulasi dibuat.'};
+    cart.items=[];updateCart();
+    return {message:b.payment_method==='E-Wallet'?'Pembayaran berhasil. Pesanan demo sedang diproses.':'Pesanan simulasi dibuat.'};
   }
   function seller(method,path,b){
     const list=data['/seller/products'].products;
     if(path==='/seller/products'||path.startsWith('/seller/products/')){
       const old=list.find(x=>x.id===path.split('/')[3]);
+      if(method==='DELETE'&&old){
+        list.splice(list.indexOf(old),1);
+        data['/seller/dashboard'].total_products=list.length;
+        return {message:'Produk dihapus dari demo.'};
+      }
       if(!b.image_url)reject('Pilih foto produk atau gunakan foto contoh.');
       if(!b.name||!b.sku||!b.meta_title||!b.slug||b.price<=0||b.stock<0)reject('Lengkapi informasi produk, harga, stok, dan metadata.');
       b.sku=b.sku.toUpperCase();
@@ -89,47 +79,68 @@ const Study = (() => {
       if(old)Object.assign(old,entry);
       else {
         list.unshift({...entry,id:crypto.randomUUID(),created_at:now(),sold_count:0,rating:0});
-        data['/seller/dashboard'].total_products++;goal('P2');
+        data['/seller/dashboard'].total_products++;
       }
       return {message:'Produk tersimpan di sesi demo.'};
     }
     if(path==='/seller/stock/scan'){
       const p=list.find(x=>x.sku.toUpperCase()===b.sku.toUpperCase());
-      if(!p||(task==='P3'&&p.sku!=='AMB-003'))reject('Periksa kembali kode SKU pada petunjuk.','sku');
-      if(task==='P3'&&b.new_stock!==10)reject('Jumlah berbeda dari stok fisik pada petunjuk.','inventory');
+      if(!p)reject('SKU tidak ditemukan. Periksa daftar produk.','sku');
       if(!Number.isInteger(b.new_stock)||b.new_stock<0)reject('Periksa jumlah stok.','inventory');
       data['/seller/stock/logs'].logs.unshift({...b,sku_scanned:p.sku,product_name:p.name,previous_stock:p.stock,
         b2b_discrepancy:Math.abs(b.new_stock-p.b2b_stock_expected),created_at:now()});
       p.stock=b.new_stock;
-      if(p.sku==='AMB-003'&&p.stock===10)goal('P3');
       return {message:'Stok diperbarui.'};
     }
-    if(path==='/seller/orders/paid'&&b.action==='ship'){
-      if(!b.tracking_number||(task==='P4'&&b.tracking_number.toUpperCase()!=='AMBUST-9999'))reject('Gunakan nomor resi contoh pada petunjuk.','receipt');
-      const o=data['/seller/orders'].orders.find(i=>i.order.id==='paid').order;
-      o.tracking_number=b.tracking_number;o.order_status='dikirim';data['/seller/dashboard'].new_orders=0;
-      goal('P4');return {message:'Pesanan demo dikirim.'};
+    if(path==='/seller/shop'){
+      Object.assign(data['/seller/dashboard'].shop,b);
+      Object.assign(data['/seller/products'].shop,b);
+      Object.assign(data.penjual.shop,b);
+      return {message:'Profil toko disimpan.'};
+    }
+    if(path.startsWith('/seller/orders/')){
+      const o=data['/seller/orders'].orders.find(i=>i.order.id===path.split('/')[3])?.order;
+      if(!o)reject('Pesanan tidak ditemukan.');
+      if(b.action==='ship'){
+        if(!b.tracking_number)reject('Isi nomor resi.');
+        o.tracking_number=b.tracking_number;o.order_status='dikirim';
+      }else o.order_status='dibatalkan';
+      data['/seller/dashboard'].new_orders=data['/seller/orders'].orders.filter(i=>i.order.order_status==='diproses').length;
+      return {message:'Pesanan diperbarui.'};
+    }
+    if(path.startsWith('/seller/returns/')){
+      const r=data['/seller/returns'].returns.find(x=>x.id===path.split('/')[3]);
+      if(r)r.status=b.action==='approve_refund'?'refunded':'escalated';
+      return {message:'Status retur diperbarui.'};
     }
   }
   function admin(path,b){
     const queue=data['/admin/health'].queue;
-    if(task==='A2'&&path.endsWith('/verify')&&(path!=='/admin/shops/baru/verify'||b.status!=='verified'))mistake('shop');
-    if(task==='A3'&&path.endsWith('/reconcile')&&(path!=='/admin/payments/event-demo/reconcile'||b.action!=='retry_reconcile'))mistake('payment');
-    if(task==='A4'&&path.startsWith('/admin/stock-control/')&&path!=='/admin/stock-control/demo-3/sync')mistake('stock');
-    if(path==='/admin/shops/baru/verify'&&b.status==='verified'){
-      data['/admin/moderation'].shops.find(x=>x.id==='baru').verification_status='verified';
-      queue.shops=0;goal('A2');return {message:'Toko terverifikasi.'};
+    const [,,group,id,action]=path.split('/');
+    const entry=data['/admin/moderation'][group]?.find(x=>x.id===id);
+    if(entry){
+      if(group==='users')entry.active=b.active;
+      if(group==='shops'){entry.verification_status=b.status;queue.shops=0;}
+      if(group==='products')entry.status=b.action==='restore'?'active':'inactive';
+      if(group==='disputes'){entry.status='resolved';entry.resolution=b.resolution;}
+      return {message:'Perubahan disimpan.'};
     }
-    if(path==='/admin/payments/event-demo/reconcile'&&b.action==='retry_reconcile'){
+    if(group==='payments'&&action==='reconcile'){
       const p=data['/admin/payments'];
-      p.webhooks[0].status='reconciled';p.webhooks[0].retry_count++;
-      Object.assign(p.orders[0],{payment_status:'paid',order_status:'diproses'});
-      queue.payments=0;goal('A3');return {message:'Rekonsiliasi selesai.'};
+      const event=p.webhooks.find(x=>x.id===id);
+      if(!event)reject('Transaksi tidak ditemukan.');
+      event.status='reconciled';event.retry_count++;
+      const order=p.orders.find(o=>o.id===event.order_id)||p.orders[0];
+      if(b.action==='cancel_fraud')order.order_status='dibatalkan';
+      else if(b.action==='hold_escrow')order.escrow_status='held';
+      else Object.assign(order,{payment_status:'paid',order_status:'diproses'});
+      queue.payments=0;return {message:'Rekonsiliasi selesai.'};
     }
-    if(path==='/admin/stock-control/demo-3/sync'||path==='/admin/stock-control/demo-3/lock'){
-      const p=data['/admin/stock-control'].products.find(x=>x.id==='demo-3');
-      if(path.endsWith('lock'))p.is_locked_oversell=1;
-      else {p.b2b_stock_expected=p.stock;p.is_locked_oversell=0;queue.stock=0;goal('A4');}
+    if(group==='stock-control'){
+      const p=data['/admin/stock-control'].products.find(x=>x.id===id);
+      if(!p)reject('Produk tidak ditemukan.');
+      if(action==='lock')p.is_locked_oversell=1;
+      else {p.b2b_stock_expected=p.stock;p.is_locked_oversell=0;queue.stock=0;}
       return {message:'Status stok diperbarui.'};
     }
   }
@@ -140,11 +151,7 @@ const Study = (() => {
     if(path==='/auth/me')return signed?data[signed]:reject('Masuk dengan akun demo.');
     if(path==='/auth/login'){
       const selected=['pembeli','penjual','admin'].find(r=>data[r].email===b.email);
-      if(!selected||(role&&selected!==role)||b.password!=='AmbustDemo26')reject('Gunakan akun demo sesuai tugas.','login');
-      if(selected==='admin'&&b.otp!=='260026'){
-        document.getElementById('login-otp').value='260026';
-        throw Object.assign(new Error('Kode simulasi telah diisi. Tekan Masuk sekali lagi.'),{data:{otp_required:true}});
-      }
+      if(!selected||b.password!=='AmbustDemo26')reject('Pilih akun demo Pembeli, Penjual, atau Admin.','login');
       signed=selected;return {user:data[signed]};
     }
     if(path==='/auth/logout'){signed=null;return {};}
@@ -169,10 +176,47 @@ const Study = (() => {
       w.items=w.product_ids.map(x=>data['/products/'+x].product);w.count=w.items.length;
       return {...w,wishlisted:add,message:add?'Ditambahkan ke favorit.':'Dihapus dari favorit.'};
     }
+    const id=path.split('/')[2];
+    const saved={message:'Perubahan disimpan di sesi demo.'};
+    if(path==='/support/inbox')return [data.pembeli];
+    if(path==='/support'){
+      if(method==='GET')return messages.map(m=>({...m,mine:m.from===signed}));
+      messages.push({id:messages.length+1,body:b.text,at:now(),from:signed});
+      return saved;
+    }
+    if(path==='/notifications/read-all')return saved;
+    if(path==='/addresses'||path.startsWith('/addresses/')){
+      const a=data['/addresses'];
+      if(method==='DELETE')a.addresses=a.addresses.filter(x=>x.id!==id);
+      else{
+        if(b.is_default)a.addresses.forEach(x=>x.is_default=false);
+        a.addresses.unshift({...b,id:crypto.randomUUID()});
+      }
+      return saved;
+    }
+    if(path==='/returns'){
+      data['/returns'].returns.unshift({...b,id:crypto.randomUUID(),status:'Diajukan',created_at:now()});
+      return saved;
+    }
+    if(path.startsWith('/orders/')&&path.endsWith('/confirm')){
+      const o=data['/orders'].orders.find(i=>i.order.id===id)?.order;
+      if(!o||o.order_status!=='dikirim')reject('Pesanan belum dikirim.');
+      Object.assign(o,b,{order_status:'selesai',escrow_status:'released'});
+      return {message:'Pesanan diterima. Terima kasih atas ulasanmu.'};
+    }
+    if(/^\/(seller|admin)\/vouchers(\/|$)/.test(path)){
+      const v=data[path.split('/').slice(0,3).join('/')];
+      if(method==='DELETE')v.vouchers=v.vouchers.filter(x=>x.id!==path.split('/')[3]);
+      else{
+        if(v.vouchers.some(x=>x.code===b.code))reject('Kode sudah digunakan.');
+        v.vouchers.unshift({...b,id:crypto.randomUUID(),active:true,used_count:0});
+      }
+      return saved;
+    }
     const response=signed==='penjual'?seller(method,path,b):signed==='admin'?admin(path,b):undefined;
-    return response||reject('Fitur ini berada di luar sesi uji. Kembali ke petunjuk tugas.');
+    return response||reject('Tidak dapat memproses tindakan ini. Periksa kembali pilihanmu.');
   }
-  return {ready,role,task,first,user,request,goal,mistake,ordered:()=>checkedOut};
+  return {ready,request};
 })();
 const AmbustAPI={
   setCsrfToken(){},clearCsrf(){},

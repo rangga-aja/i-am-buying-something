@@ -2,11 +2,13 @@
 
 Ambust mempertemukan pembeli, mitra UMKM, dan admin melalui aplikasi web responsif. Rust dan Axum melayani API serta antarmuka HTML, CSS, dan JavaScript. SQLite menyimpan akun, katalog, pesanan, dan chat.
 
-## Uji peserta lewat HP
+## Demo bebas untuk peninjauan
 
-Gunakan [tautan peserta Ambust](https://ambust-unpab.mr-p-0907.chatgpt.site/) atau buka [demo tanpa pencatatan](https://ambust-unpab.mr-p-0907.chatgpt.site/ambust). Setiap peran memiliki empat tugas. Akun demo diisi otomatis setelah peserta menekan **Mulai tugas**.
+[Buka Ambust](https://ambust-unpab.mr-p-0907.chatgpt.site/) dan pilih Pembeli, Penjual, atau Admin. Gunakan Keluar untuk berganti peran. Setiap sesi berjalan di tab browser dengan data contoh. Tidak ada tugas wajib atau pencatatan observasi baru dalam demo.
 
-[Card Sorting](https://ambust-unpab.mr-p-0907.chatgpt.site/card-sorting) dapat diikuti secara terpisah dari uji tugas. Versi daring menggunakan antarmuka yang sama dengan aplikasi Rust, dengan transaksi simulasi yang terpisah per tugas di browser. Hanya hasil yang dikirim peserta masuk ke basis data studi. Baca [panduan pengelola P5 dan P14](study/README.md) untuk cara membagikan tautan, membuka rekap, dan membaca batasan pengukuran.
+Untuk membayar, pilih E-Wallet saat checkout. Pindai QR dengan kamera HP lalu buka tautannya, atau pilih **Bayar di perangkat ini**. Kembali ke tab checkout untuk melihat pesanan. QR berlaku sepuluh menit. Simulasi ini tidak menggunakan layanan keuangan. Server demo menyimpan ID acak, nominal, batas waktu, dan status konfirmasi. Entri kedaluwarsa dibersihkan saat QR baru dibuat.
+
+[Panduan demo dan arsip pengujian](study/README.md)
 
 ## Coba versi laporan
 
